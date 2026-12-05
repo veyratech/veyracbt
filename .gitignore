@@ -30,6 +30,10 @@ assets/uploads/webcam/*
 # /vendor/
 # composer.lock
 
+# Installer lock — dibuat otomatis oleh install.php di tiap server,
+# JANGAN di-track (kalau ikut ke git, installer di host baru akan 403)
+config/installed.lock
+
 # Node
 /node_modules/
 
