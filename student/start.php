@@ -7,10 +7,10 @@ header('Pragma: no-cache');
 header('Expires: 0');
 require_once __DIR__ . '/bootstrap.php';
 
-$pageTitle = 'Mulai Ujian';
-$pageKey   = 'start';
-require_once __DIR__ . '/header.php';
-
+// Semua jalur di handler ini berakhir dengan redirect (die/exit).
+// Layout header.php TIDAK boleh dirender sebelum POST diproses:
+// output yang sudah terkirim membuat header("Location") gagal
+// ("headers already sent") sehingga siswa tertinggal di halaman start.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Helper::redirect('dashboard.php');
 }
