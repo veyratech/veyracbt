@@ -353,14 +353,10 @@ class Auth {
     public static function enforce2Fa(): void {
         if (session_status() === PHP_SESSION_NONE) session_start();
         if (self::is2faRequired() && empty($_SESSION['2fa_verified'])) {
-            $role = self::role();
-            if ($role === 'superadmin') {
-                Helper::redirect('../superadmin/totp-verify.php');
-            } elseif ($role === 'student') {
-                Helper::redirect('../student/totp-verify.php');
-            } else {
-                Helper::redirect('../admin/totp-verify.php');
-            }
+            // Halaman admin/totp-verify.php bersifat role-aware (menangani
+            // superadmin, student, dan admin/teacher) — satu-satunya halaman
+            // verifikasi TOTP yang tersedia.
+            Helper::redirect('../admin/totp-verify.php');
         }
     }
 

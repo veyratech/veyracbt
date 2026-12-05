@@ -159,7 +159,7 @@ if ($userRole === 'admin' || $userRole === 'teacher') {
     if (!empty($studentData['totp_verified'])) {
         $_SESSION['pending_2fa_user'] = $_SESSION['auth_user'];
         unset($_SESSION['auth_user']);
-        Helper::redirect('student/totp-verify.php');
+        Helper::redirect('admin/totp-verify.php');
     }
     Helper::redirect('student/dashboard.php');
 }

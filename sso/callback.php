@@ -106,7 +106,7 @@ try {
         if (!empty($sa['totp_verified'])) {
             $_SESSION['pending_2fa_user'] = $authPayload;
             unset($_SESSION['auth_user']);
-            Helper::redirect('../superadmin/totp-verify.php');
+            Helper::redirect('../admin/totp-verify.php');
             exit;
         }
 
