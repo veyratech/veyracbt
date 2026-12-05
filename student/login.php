@@ -20,6 +20,7 @@ $success = '';
 $flash   = Helper::getFlash();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    Helper::verifyCsrf();
     $nis  = trim($_POST['nis'] ?? '');
     $pass = $_POST['password'] ?? '';
 
@@ -245,6 +246,7 @@ body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:ce
         <?php endif; ?>
 
         <form method="POST" action="" autocomplete="on" id="loginForm">
+            <?= Helper::csrfField() ?>
             <div class="input-underline-group">
                 <input type="text" name="nis" id="nisInput" class="input-underline-field" placeholder="Nomor Induk Siswa (NIS)" required autofocus autocomplete="username" maxlength="30">
                 <span class="input-underline-icon">
