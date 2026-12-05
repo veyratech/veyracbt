@@ -61,15 +61,14 @@ CBT_DB_NAME=username_cbtonline
 CBT_DB_USER=username_cbtuser
 CBT_DB_PASS=password_kuat_kamu_di_sini
 
-# Environment Mode
+# Environment Mode — opsional: belum dibaca kode (auto-detect)
 CBT_APP_ENV=production
 CBT_APP_DEBUG=false
 
-# Base URL — isi domain CBT kamu (atau kosongkan untuk auto-detect)
-# Contoh: https://cbt.sekolah.sch.id  atau  https://veyracreative.site/cbtonline
+# Base URL — opsional: Helper auto-detect dari host (biarkan kosong kecuali perlu override)
 CBT_BASE_URL=
 
-# Domain aplikasi — sama dengan CBT_BASE_URL tanpa trailing slash
+# Domain aplikasi — sama dengan CBT_BASE_URL tanpa trailing slash (kosongkan untuk auto-detect)
 CURRENT_APP_URL=
 
 # Mail / SMTP (opsional — kosongkan jika tidak pakai email)
@@ -80,8 +79,14 @@ CBT_SMTP_PASS=
 CBT_MAIL_FROM=[EMAIL_REDACTED]
 CBT_MAIL_NAME="Veyra CBT Online"
 
-# SSO Secret Key — SAMA dengan SSO_SECRET_KEY di Veyra Educate
-SSO_SECRET_KEY=d65585e5da280c4f036b8f1b6e9ff6cfe4c061b59515c379b6842f7023f21ebb9a1b2c3d4e5f60718293a4b5c6d7e8f9
+# SSO — SSO_SECRET_KEY harus SAMA dengan yang di server Veyra Educate.
+# Biarkan kosong untuk menonaktifkan SSO. Jangan commit key asli ke repo.
+# (SSO_SERVER_URL / SSO_DOMAIN / SSO_COOKIE_NAME ada default di kode:
+#  https://veyracreative.site, veyracreative.site, veyra_sso)
+SSO_SECRET_KEY=(isi key dari Veyra Educate)
+SSO_SERVER_URL=
+SSO_DOMAIN=
+SSO_COOKIE_NAME=
 ```
 
 4. Simpan file `.env`
@@ -122,6 +127,9 @@ Installer akan:
 - ✅ Membuat semua tabel database
 - ✅ Seed data demo (2 tenant sekolah, admin, guru, siswa, soal, ujian)
 - ✅ Membuat `config/installed.lock` (mengunci installer)
+
+> ℹ️ `config/installed.lock` **tidak** ikut ter-commit di git (sengaja) — jadi clone baru selalu terbuka untuk install.
+> Jika kamu deploy ulang dari versi lama yang masih membawa file lock ini, hapus dulu `config/installed.lock` via File Manager sebelum jalankan installer.
 
 ### Kredensial Demo Setelah Install
 
