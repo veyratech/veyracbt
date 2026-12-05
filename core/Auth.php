@@ -3,6 +3,7 @@
  * Auth Manager (Multi-Role: Superadmin, Tenant Admin / Guru, Siswa)
  */
 
+require_once __DIR__ . '/session-init.php';
 require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/Tenant.php';
 require_once __DIR__ . '/Helper.php';
