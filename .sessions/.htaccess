@@ -1,0 +1,7 @@
+# Penyimpanan sesi PHP — TIDAK BOLEH diakses via web.
+# (Session ID mungkin bocor lewat cookie theft; file sesi memuat state auth.)
+Require all denied
+
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>

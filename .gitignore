@@ -2,8 +2,10 @@
 .env
 !.env.example
 
-# Session files
-.sessions/
+# Session files — isi .sessions/ di-ignore, kecuali file proteksi & placeholder
+.sessions/*
+!.sessions/.gitkeep
+!.sessions/.htaccess
 *.session
 
 # Logs
@@ -47,3 +49,6 @@ _reqtrace.log
 .test_cj.txt
 .verify_cookies.txt
 $PROFILE.txt
+.cv.txt
+.dj.txt
+/test_*.php

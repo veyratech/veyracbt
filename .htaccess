@@ -4,7 +4,7 @@
 </IfModule>
 
 # Block akses langsung ke file sensitif, file konfigurasi, & source control
-<FilesMatch "(\.(sql|log|md|lock|json|yml|yaml)$|^\.env|composer\.(json|lock))">
+<FilesMatch "(\.(sql|log|md|lock|json|yml|yaml|txt)$|^\.env|composer\.(json|lock))">
     Require all denied
 </FilesMatch>
 
