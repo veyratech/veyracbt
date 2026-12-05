@@ -96,7 +96,7 @@ class Tenant {
         $_SESSION['tenant_id']   = $tenant['id'];
         $_SESSION['tenant_code'] = $tenant['code'];
         $_SESSION['tenant_name'] = $tenant['name'];
-        $_SESSION['tenant_slug'] = $tenant['slug'];
+        $_SESSION['tenant_slug'] = $tenant['slug'] ?? null;
         if (!headers_sent()) {
             @setcookie('veyra_cbt_school', (string)$tenant['code'], time() + (30 * 86400), '/');
         }
