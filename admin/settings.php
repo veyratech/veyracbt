@@ -49,9 +49,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ext = $allowed[$mime];
             $nameFile = 'logo_t' . $tenantId . '_' . bin2hex(random_bytes(6)) . '_' . time() . '.' . $ext;
             $destDir = __DIR__ . '/../assets/uploads/logos';
-            if (!is_dir($destDir)) mkdir($destDir, 0755, true);
+            $dirOk = is_dir($destDir);
+            if (!$dirOk) { @mkdir($destDir, 0755, true); $dirOk = is_dir($destDir); }
             $dst = $destDir . '/' . $nameFile;
-            if (copy($file['tmp_name'], $dst)) {
+            $copyOk = $dirOk ? @copy($file['tmp_name'], $dst) : false;
+            if ($copyOk) {
                 Helper::optimizeQuestionImage($dst);
                 $newLogoUrl = 'assets/uploads/logos/' . $nameFile;
                 // Update DB langsung (pisah dari update profil utama agar tidak bentrok parameter named)
@@ -59,7 +61,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['school_logo'] = $newLogoUrl;
                 $previewLogo = $newLogoUrl;
             } else {
-                Helper::setFlash('danger', 'Gagal menyimpan file logo.');
+                // Diagnostik: laporkan penyebab spesifik agar tidak menebak-nebak
+                $writable = is_dir($destDir) ? is_writable($destDir) : false;
+                $phpUser = function_exists('posix_get_current_user') ? posix_get_current_user() : '?';
+                error_log('[CBT logo] copy gagal: dir=' . ($dirOk ? 'exists' : 'MISSING')
+                    . ' writable=' . ($writable ? 'yes' : 'NO')
+                    . ' php_user=' . $phpUser
+                    . ' dest=' . $dst
+                    . ' err=' . ((error_get_last()['message'] ?? 'n/a')));
+                Helper::setFlash('danger', 'Gagal menyimpan file logo. Folder tujuan tidak bisa ditulis oleh server
+                    (php_user=' . $phpUser . ', writable=' . ($writable ? 'ya' : 'tidak') . ').
+                    Hubungi admin hosting untuk set permission folder assets/uploads (lihat pesan error log).');
                 Helper::redirect('admin/settings.php');
             }
         }
