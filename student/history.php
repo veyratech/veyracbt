@@ -17,6 +17,7 @@ $search = trim($_GET['search'] ?? '');
 
 // ── EXAM HISTORY ──
 $history = [];
+$available = [];
 if ($tab === 'ujian') {
     $history = Database::fetchAll(
         "SELECT es.*, e.title as exam_title, s.name as subject_name, qb.title as bank_title
@@ -28,6 +29,29 @@ if ($tab === 'ujian') {
          ORDER BY es.start_time DESC LIMIT 50",
         [(int)$student['id'], $tenantId]
     );
+
+    // Ujian TERJADWAL yang belum di-mulai siswa ini — supaya menu
+    // "Jadwal & Ujian" benar-benar menampilkan jadwal, bukan cuma riwayat.
+    // Termasuk yang BELUM mulai (start_time > now, mis. ujian besok).
+    try {
+        $nowTs = date('Y-m-d H:i:s');
+        $aSql = "SELECT e.id, e.title, e.start_time, e.end_time, s.name as subject_name
+                 FROM exams e
+                 JOIN question_banks qb ON e.bank_id = qb.id
+                 JOIN subjects s ON qb.subject_id = s.id
+                 WHERE e.tenant_id = ? AND e.is_active = 1
+                   AND e.end_time >= ?
+                   AND e.id NOT IN (SELECT exam_id FROM exam_sessions WHERE student_id = ? AND tenant_id = ?)";
+        $aParams = [$tenantId, $nowTs, (int)$student['id'], $tenantId];
+        if (!empty($student['class_id'])) {
+            $aSql .= " AND (e.class_id IS NULL OR e.class_id = ?)";
+            $aParams[] = (int)$student['class_id'];
+        }
+        $aSql .= " ORDER BY e.start_time ASC";
+        $available = Database::fetchAll($aSql, $aParams);
+    } catch (Throwable $e) {
+        $available = [];
+    }
 }
 
 // ── PRACTICE HISTORY ──
@@ -84,6 +108,25 @@ if ($tab === 'latihan') {
 </div>
 
 <?php if ($tab === 'ujian'): ?>
+    <?php if (!empty($available)): ?>
+        <div style="font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:4px 0 8px;">Jadwal Ujian</div>
+        <?php $nowH = date('Y-m-d H:i:s'); foreach ($available as $av): $notYet = strtotime($av['start_time']) > strtotime($nowH); ?>
+            <div class="hist-card" style="border-left:3px solid <?= $notYet ? 'var(--border)' : '#d97706' ?>;">
+                <div class="hist-info">
+                    <div class="hist-title"><?= htmlspecialchars($av['title']) ?></div>
+                    <div class="hist-meta"><?= htmlspecialchars($av['subject_name']) ?> · Mulai <?= date('d M H:i', strtotime($av['start_time'])) ?> · Selesai <?= date('d M H:i', strtotime($av['end_time'])) ?></div>
+                </div>
+                <div class="hist-score">
+                    <?php if ($notYet): ?>
+                        <div style="font-size:11px;font-weight:800;color:var(--muted);">BELUM MULAI</div>
+                    <?php else: ?>
+                        <a href="dashboard.php" style="font-size:11px;font-weight:800;color:#0284c7;text-decoration:none;">Kerjakan →</a>
+                        <div class="hist-score-lbl">LEWAT DASHBOARD</div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
     <?php if (empty($history)): ?>
         <div class="empty-msg">Belum ada riwayat ujian. Mulai ujian pertamamu!</div>
     <?php else: foreach ($history as $h): ?>
