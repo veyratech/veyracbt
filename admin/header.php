@@ -71,6 +71,12 @@ if ($schoolLogo && !str_starts_with($schoolLogo, 'http') && !str_starts_with($sc
         $schoolLogo = null; // invalid path → fallback to initials
     }
 }
+// Di host yang memblokir serve statis uploads (404/403 — mis. cPanel/CloudLinux
+// dengan FPM sebagai user lain + CageFS), logo lokal dialihkan ke proxy PHP
+// (admin/logo-frame.php) yang membacanya sebagai user PHP (pemilik file).
+if ($schoolLogo && str_starts_with($schoolLogo, '../assets/uploads/')) {
+    $schoolLogo = 'logo-frame.php';
+}
 $schoolInitials = '';
 $sWords = explode(' ', trim((string)($school['name'] ?? '')));
 $sTake = 0;

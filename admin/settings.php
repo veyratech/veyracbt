@@ -113,6 +113,11 @@ if ($previewLogo && !str_starts_with($previewLogo, 'http') && !str_starts_with($
         $previewLogo = null;
     }
 }
+// Di host yang memblokir serve statis uploads (404/403), preview logo
+// dialihkan ke proxy PHP (admin/logo-frame.php).
+if ($previewLogo && str_starts_with($previewLogo, '../assets/uploads/')) {
+    $previewLogo = 'logo-frame.php';
+}
 
 require_once __DIR__ . '/header.php';
 ?>
