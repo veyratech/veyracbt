@@ -19,6 +19,15 @@ set_exception_handler(function (Throwable $e) {
         . '<br><br>← Screenshot/copy teks di atas, lalu kirim ke teknisi.</div>';
     exit(1);
 });
+
+// ── STEP MARKER: mengisolasi di bagian mana fatal terjadi (hanya ?debug=veyra) ──
+$monDebug = (($_GET['debug'] ?? '') === 'veyra');
+$monStep = function (string $label) use ($monDebug): void {
+    if ($monDebug) {
+        echo '<div style="background:#ecfdf5;border:1px solid #10b981;color:#065f46;font:12px/1.4 Consolas,monospace;padding:6px 10px;margin:6px 14px;border-radius:8px;">STEP OK → ' . htmlspecialchars($label) . '</div>';
+        flush();
+    }
+};
 /**
  * Live Monitoring Pengawas Ujian — Enhanced Proctoring Center
  * Real-time heartbeat, anti-cheat violation ticker, countdown timers,
@@ -27,6 +36,7 @@ set_exception_handler(function (Throwable $e) {
 
 $pageTitle = "Live Monitor Pengawas";
 require_once __DIR__ . '/_bootstrap.php';
+$monStep('A. bootstrap + auth admin');
 
 $examId = (int)($_GET['exam_id'] ?? 0);
 try {
@@ -34,6 +44,7 @@ try {
 } catch (\Throwable $e) {
     $examsList = [];
 }
+$monStep('B. list ujian (examsList)');
 
 if ($examId === 0 && !empty($examsList)) {
     $examId = (int)$examsList[0]['id'];
@@ -314,6 +325,7 @@ try {
     $participants = [];
     $recentLogs = [];
 }
+$monStep('C. data ujian + peserta + log');
 
 if (!$selectedExam) {
     $examId = 0;
@@ -592,6 +604,7 @@ if ($kpi['total'] > 0) {
 }
 
 require_once __DIR__ . '/header.php';
+$monStep('D. layout admin (header + sidebar)');
 ?>
 
 <style>
@@ -1709,4 +1722,7 @@ window.openBroadcastModal = openBroadcastModal;
 })();
 </script>
 
-<?php require_once __DIR__ . '/footer.php'; ?>
+<?php
+$monStep('E. seluruh template selesai');
+require_once __DIR__ . '/footer.php';
+$monStep('F. footer — halaman lengkap ter-render');
