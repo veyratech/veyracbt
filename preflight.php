@@ -18,7 +18,11 @@ require_once $root . '/core/Database.php';
 require_once $root . '/core/Tenant.php';
 
 $checks = []; // [label, bool ok, detail]
+$upcoming = [];
+$nStudent = 0;
+$allOk = true;
 
+try {
 // 1. PHP & OPcache
 $phpOk = version_compare(PHP_VERSION, '8.1', '>=');
 $opcache = extension_loaded('opcache');
@@ -44,17 +48,29 @@ $checks[] = ['Koneksi database', $dbOk, $dbDetail];
 // 4. Tabel wajib ada
 $required = ['tenants', 'users', 'students', 'classes', 'exams', 'question_banks', 'questions', 'exam_sessions', 'exam_answers', 'activity_logs'];
 $missing = [];
+$tblErr = null;
 foreach ($required as $t) {
-    $r = Database::fetch("SHOW TABLES LIKE ?", [$t]) ?? null;
-    if (empty($r)) $missing[] = $t;
+    try {
+        $r = Database::fetch("SHOW TABLES LIKE ?", [$t]) ?? null;
+        if (empty($r)) $missing[] = $t;
+    } catch (Throwable $e) {
+        $tblErr = $e->getMessage();
+        break;
+    }
 }
-$checks[] = ['Tabel wajib (' . count($required) . ')', empty($missing), empty($missing) ? 'semua ada' : 'HILANG: ' . implode(', ', $missing)];
+if ($tblErr !== null) {
+    $checks[] = ['Tabel wajib (' . count($required) . ')', false, 'cek gagal: ' . $tblErr];
+} else {
+    $checks[] = ['Tabel wajib (' . count($required) . ')', empty($missing), empty($missing) ? 'semua ada' : 'HILANG: ' . implode(', ', $missing)];
+}
 
 // 5. Maintenance mode harus OFF
-$maint = false;
-$cfg = require $root . '/config/platform.php';
+$cfg = [];
+if (is_file($root . '/config/platform.php')) {
+    $cfg = (array) require $root . '/config/platform.php';
+}
 $maint = !empty($cfg['maintenance_mode']);
-$checks[] = ['Maintenance mode ' . ($maint ? 'AKTIF' : 'OFF'), !$maint, $maint ? 'Nyalakan OFF dulu sebelum ujian!' : 'aman'];
+$checks[] = ['Maintenance mode ' . ($maint ? 'AKTIF' : 'OFF'), !$maint, $maint ? 'Nyalakan OFF dulu sebelum ujian!' : ($cfg === [] ? 'config/platform.php tidak ditemukan (anggap OFF)' : 'aman')];
 
 // 6. Folder uploads writable (PHP user) — logo/foto siswa/webcam
 $upDirs = ['assets/uploads/logos', 'assets/uploads/students', 'assets/uploads/webcam'];
@@ -66,27 +82,39 @@ foreach ($upDirs as $d) {
 $checks[] = ['Folder uploads writable', empty($upBad), empty($upBad) ? 'semua OK' : 'TIDAK writable: ' . implode(', ', $upBad) . ' (chmod 777)'];
 
 // 7. Jadwal ujian 48 jam ke depan
-$upcoming = Database::fetchAll(
-    "SELECT e.id, e.title, e.token, e.start_time, e.end_time, e.is_active, e.bank_id,
-            (SELECT COUNT(*) FROM questions q WHERE q.bank_id = e.bank_id AND q.tenant_id = e.tenant_id) AS jml_soal,
-            (SELECT COUNT(*) FROM classes c WHERE c.tenant_id = e.tenant_id) AS jml_kelas
-     FROM exams e
-     WHERE e.end_time > DATE_SUB(NOW(), INTERVAL 1 HOUR)
-       AND e.start_time < DATE_ADD(NOW(), INTERVAL 48 HOUR)
-     ORDER BY e.start_time"
-);
-$checks[] = ['Jadwal ujian 48 jam', count($upcoming) > 0, count($upcoming) . ' ujian terjadwal'];
+try {
+    $upcoming = Database::fetchAll(
+        "SELECT e.id, e.title, e.token, e.start_time, e.end_time, e.is_active, e.bank_id,
+                (SELECT COUNT(*) FROM questions q WHERE q.bank_id = e.bank_id AND q.tenant_id = e.tenant_id) AS jml_soal,
+                (SELECT COUNT(*) FROM classes c WHERE c.tenant_id = e.tenant_id) AS jml_kelas
+         FROM exams e
+         WHERE e.end_time > DATE_SUB(NOW(), INTERVAL 1 HOUR)
+           AND e.start_time < DATE_ADD(NOW(), INTERVAL 48 HOUR)
+         ORDER BY e.start_time"
+    );
+    $checks[] = ['Jadwal ujian 48 jam', count($upcoming) > 0, count($upcoming) . ' ujian terjadwal'];
+} catch (Throwable $e) {
+    $checks[] = ['Jadwal ujian 48 jam', false, 'query gagal: ' . $e->getMessage()];
+}
 
 // 8. Siswa aktif
-$nStudent = (int)(Database::fetchColumn('SELECT COUNT(*) FROM students WHERE is_active = 1') ?: 0);
-$checks[] = ['Jumlah siswa aktif', $nStudent > 0, $nStudent . ' siswa'];
+try {
+    $nStudent = (int)(Database::fetchColumn('SELECT COUNT(*) FROM students WHERE is_active = 1') ?: 0);
+    $checks[] = ['Jumlah siswa aktif', $nStudent > 0, $nStudent . ' siswa'];
+} catch (Throwable $e) {
+    $checks[] = ['Jumlah siswa aktif', false, 'query gagal: ' . $e->getMessage()];
+}
 
 // 9. Sesi in_progress yang SEHARUSNYA sudah selesai (indikasi auto-finish TIDAK jalan)
-$stuck = Database::fetchColumn(
-    "SELECT COUNT(*) FROM exam_sessions WHERE status='in_progress' AND end_time < NOW()"
-);
-$checks[] = ['Sesi stuck (in_progress lewat end_time)', (int)$stuck === 0,
-    (int)$stuck === 0 ? 'tidak ada — auto-finish normal' : (int)$stuck . ' STUCK → cek cron auto-finish di cPanel!'];
+try {
+    $stuck = (int)(Database::fetchColumn(
+        "SELECT COUNT(*) FROM exam_sessions WHERE status='in_progress' AND end_time < NOW()"
+    ) ?: 0);
+    $checks[] = ['Sesi stuck (in_progress lewat end_time)', $stuck === 0,
+        $stuck === 0 ? 'tidak ada — auto-finish normal' : $stuck . ' STUCK → cek cron auto-finish di cPanel!'];
+} catch (Throwable $e) {
+    $checks[] = ['Sesi stuck', false, 'query gagal: ' . $e->getMessage()];
+}
 
 // 10. Backup terakhir
 $lastBackup = null;
@@ -94,6 +122,18 @@ $dir = $root . '/storage/';
 $files = glob($root . '/storage/*.sql*') ?: glob($root . '/storage/backup/*.sql*') ?: [];
 if (!empty($files)) { $lastBackup = max($files); }
 $checks[] = ['Backup DB terakhir', $lastBackup !== null, $lastBackup ? basename($lastBackup) : 'TIDAK ADA — ambil backup manual dulu!'];
+} catch (Throwable $pfErr) {
+    // Jangan 500 — tampilkan error-nya supaya bisa dibaca langsung.
+    http_response_code(200);
+    echo '<!DOCTYPE html><html><body style="font-family:monospace;background:#0f172a;color:#fca5a5;padding:24px">';
+    echo '<h2>PREFLIGHT ERROR (fatal ter-tangkap)</h2><pre style="white-space:pre-wrap;word-break:break-all">';
+    echo 'EXCEPTION: ' . htmlspecialchars(get_class($pfErr) . ': ' . $pfErr->getMessage()) . "\n";
+    echo 'FILE:LINE  : ' . htmlspecialchars($pfErr->getFile() . ':' . $pfErr->getLine()) . "\n";
+    echo 'PHP       : ' . PHP_VERSION . ' (opcache=' . (extension_loaded('opcache') ? 'yes' : 'no') . ")\n";
+    echo 'TRACE     :\n' . htmlspecialchars(substr($pfErr->getTraceAsString(), 0, 1500));
+    echo '</pre></body></html>';
+    exit;
+}
 
 // ── Render ───────────────────────────────────────────────────────────────
 $allOk = true; foreach ($checks as $c) { if (!$c[1]) $allOk = false; }
