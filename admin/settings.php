@@ -54,6 +54,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $dst = $destDir . '/' . $nameFile;
             $copyOk = $dirOk ? @copy($file['tmp_name'], $dst) : false;
             if ($copyOk) {
+                // Pastikan file bisa DIBACA Apache (4xx/403 kalau owner-only / 600)
+                @chmod($dst, 0644);
                 Helper::optimizeQuestionImage($dst);
                 $newLogoUrl = 'assets/uploads/logos/' . $nameFile;
                 // Update DB langsung (pisah dari update profil utama agar tidak bentrok parameter named)
