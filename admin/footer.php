@@ -25,18 +25,18 @@ document.querySelectorAll('.modal-backdrop form').forEach(f => {
             ? new URL(action, window.location.href)
             : new URL(window.location.href);
         const method = (f.method || 'GET').toUpperCase();
-        const isFileUpload = /multipart\/form-data/i.test(f.enctype || '');
         const formData = new FormData(f);
-        const headers = {};
-        if (!isFileUpload) {
-            headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8';
-        }
         const fullUrl = url.toString();
         const btn = f.querySelector('button[type="submit"]');
         const origBtnText = btn ? btn.textContent : '';
         if (btn) { btn.disabled = true; btn.textContent = 'Memproses...'; }
         console.log('[CBT] Modal submit →', fullUrl, 'csrf=' + (!!formData.get('_csrf')), 'file=' + (formData.get('csv_file')?.name || 'none'));
-        fetch(fullUrl, { method, body: formData, credentials: 'same-origin', headers })
+        // PENTING: jangan set header Content-Type manual. Body FormData
+        // di-serialisasi browser sebagai multipart/form-data (+boundary).
+        // Kalau dipaksa "application/x-www-form-urlencoded", PHP memilih
+        // parser urlencoded untuk body multipart → $_POST jadi KOSONG →
+        // verifyCsrf gagal (post_has=NO) → 403. Biarkan browser set header.
+        fetch(fullUrl, { method, body: formData, credentials: 'same-origin' })
             .then(r => {
                 console.log('[CBT] Modal response status=' + r.status);
                 const loc = r.headers.get('Location');
