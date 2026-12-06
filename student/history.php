@@ -98,6 +98,26 @@ if ($tab === 'latihan') {
 .empty-msg { background:var(--card);border:1.5px dashed var(--border);border-radius:14px;padding:28px;text-align:center;color:var(--muted);font-size:13px; }
 .search-box { width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;background:var(--card);margin-bottom:16px;outline:none; }
 .search-box:focus { border-color:#0284c7; }
+
+/* ── Grid jadwal ujian: 4 kartu per baris (desktop) ── */
+.jadwal-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:0 0 18px; }
+@media (max-width:1100px){ .jadwal-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:620px){ .jadwal-grid{ grid-template-columns:1fr; } }
+.jadwal-card { background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:7px;overflow:hidden; }
+.jadwal-card.open { border-color:#fdba74; }
+html[data-theme="dark"] .jadwal-card.open { border-color:#b45309; }
+.jc-top { display:flex;justify-content:space-between;align-items:center;gap:8px; }
+.jc-sub { font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.jc-chip { font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap; }
+.jc-chip.wait { background:#e0e7ff;color:#4338ca; }
+.jc-chip.go { background:#ffedd5;color:#c2410c; }
+html[data-theme="dark"] .jc-chip.wait { background:rgba(99,102,241,.2);color:#a5b4fc; }
+html[data-theme="dark"] .jc-chip.go { background:rgba(249,115,22,.2);color:#fdba74; }
+.jc-title { font-size:14px;font-weight:800;color:var(--text);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em; }
+.jc-time { font-size:11px;color:var(--muted);line-height:1.5; }
+.jc-cta { margin-top:auto;display:block;text-align:center;font-size:12px;font-weight:800;color:#0284c7;text-decoration:none;padding:8px 10px;border-radius:9px;background:rgba(2,132,199,.09); }
+.jc-cta:hover { background:rgba(2,132,199,.18); }
+.jc-cta.locked { color:var(--muted);background:transparent;cursor:default; }
 </style>
 
 <div class="tab-nav">
@@ -110,22 +130,23 @@ if ($tab === 'latihan') {
 <?php if ($tab === 'ujian'): ?>
     <?php if (!empty($available)): ?>
         <div style="font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:4px 0 8px;">Jadwal Ujian</div>
-        <?php $nowH = date('Y-m-d H:i:s'); foreach ($available as $av): $notYet = strtotime($av['start_time']) > strtotime($nowH); ?>
-            <div class="hist-card" style="border-left:3px solid <?= $notYet ? 'var(--border)' : '#d97706' ?>;">
-                <div class="hist-info">
-                    <div class="hist-title"><?= htmlspecialchars($av['title']) ?></div>
-                    <div class="hist-meta"><?= htmlspecialchars($av['subject_name']) ?> · Mulai <?= date('d M H:i', strtotime($av['start_time'])) ?> · Selesai <?= date('d M H:i', strtotime($av['end_time'])) ?></div>
-                </div>
-                <div class="hist-score">
+        <div class="jadwal-grid">
+            <?php $nowH = date('Y-m-d H:i:s'); foreach ($available as $av): $notYet = strtotime($av['start_time']) > strtotime($nowH); ?>
+                <div class="jadwal-card<?= $notYet ? '' : ' open' ?>">
+                    <div class="jc-top">
+                        <span class="jc-sub"><?= htmlspecialchars($av['subject_name']) ?></span>
+                        <span class="jc-chip <?= $notYet ? 'wait' : 'go' ?>"><?= $notYet ? 'Belum Mulai' : 'Bisa Kerjakan' ?></span>
+                    </div>
+                    <div class="jc-title"><?= htmlspecialchars($av['title']) ?></div>
+                    <div class="jc-time">Mulai <?= date('d M H:i', strtotime($av['start_time'])) ?><br>Selesai <?= date('d M H:i', strtotime($av['end_time'])) ?></div>
                     <?php if ($notYet): ?>
-                        <div style="font-size:11px;font-weight:800;color:var(--muted);">BELUM MULAI</div>
+                        <span class="jc-cta locked">Pukul <?= date('H:i', strtotime($av['start_time'])) ?></span>
                     <?php else: ?>
-                        <a href="dashboard.php" style="font-size:11px;font-weight:800;color:#0284c7;text-decoration:none;">Kerjakan →</a>
-                        <div class="hist-score-lbl">LEWAT DASHBOARD</div>
+                        <a class="jc-cta" href="dashboard.php">Kerjakan →</a>
                     <?php endif; ?>
                 </div>
-            </div>
-        <?php endforeach; ?>
+            <?php endforeach; ?>
+        </div>
     <?php endif; ?>
     <?php if (empty($history)): ?>
         <div class="empty-msg">Belum ada riwayat ujian. Mulai ujian pertamamu!</div>
