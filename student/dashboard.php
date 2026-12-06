@@ -509,4 +509,8 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
 <!-- Countdown data — consumed by student-portal.js -->
 <div id="cbtCountdownData" data-countdowns='<?= htmlspecialchars($jsCountdownsJson) ?>' style="display:none;"></div>
 
+<!-- Controller dashboard (tombol Mulai Kerjakan / data-modal-open, countdown, stat switcher).
+     Sebelumnya TIDAK pernah di-load — makanya tombol "Mulai Kerjakan" mati. -->
+<script src="../assets/js/dashboard.js?v=<?= filemtime(__DIR__ . '/../assets/js/dashboard.js') ?>&t=<?= time() ?>"></script>
+
 <?php require_once __DIR__ . '/footer.php'; ?>
