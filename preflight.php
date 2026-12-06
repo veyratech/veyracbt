@@ -14,6 +14,7 @@ if (($_GET['pass'] ?? '') !== 'veyra') {
 }
 
 $root = __DIR__;
+require_once $root . '/core/session-init.php'; // WAJIB: agar gc_maxlifetime/save_path efektif seperti runtime app
 require_once $root . '/core/Database.php';
 require_once $root . '/core/Tenant.php';
 
@@ -51,7 +52,9 @@ $missing = [];
 $tblErr = null;
 foreach ($required as $t) {
     try {
-        $r = Database::fetch("SHOW TABLES LIKE ?", [$t]) ?? null;
+        // $t dari whitelist tetap (bukan input user) → aman di-interpolasi literal.
+        // MariaDB/MySQL tidak mendukung placeholder ? di SHOW TABLES LIKE.
+        $r = Database::fetch("SHOW TABLES LIKE '" . $t . "'") ?? null;
         if (empty($r)) $missing[] = $t;
     } catch (Throwable $e) {
         $tblErr = $e->getMessage();
