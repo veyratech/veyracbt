@@ -59,7 +59,7 @@ if ($SkipPull) {
     exit 0
 }
 if ([string]::IsNullOrWhiteSpace($LiveSsh)) {
-    Write-Host "[3/3] \$LiveSsh di script ini belum diisi." -ForegroundColor Yellow
+    Write-Host '[3/3] $LiveSsh di script ini belum diisi.' -ForegroundColor Yellow
     Write-Host "      Isi dengan 'USERNAME@HOST' (contoh: u77oazzk@HOSTKAMU.com) lalu jalankan ulang." -ForegroundColor Yellow
     Write-Host "      Atau jalankan manual di Terminal cPanel:  cbt-deploy" -ForegroundColor Yellow
     exit 0
