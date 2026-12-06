@@ -248,6 +248,20 @@ class Auth {
         return false;
     }
 
+    /**
+     * Redirect auth dengan fallback JS: jika output sudah terlanjur dikirim
+     * (mis. BOM di file), header() gagal dan exit biasa = halaman PUTIH.
+     * Fallback ini memastikan user tetap diarahkan ke halaman login.
+     */
+    private static function authRedirect(string $url): void {
+        if (!headers_sent()) {
+            header("Location: {$url}");
+        } else {
+            echo '<!doctype html><script>window.location.replace("' . htmlspecialchars($url, ENT_QUOTES) . '")</script>';
+        }
+        exit;
+    }
+
     public static function requireSuperadmin(string $redirectUrl = '../superadmin/login.php'): void {
         if (session_status() === PHP_SESSION_NONE) session_start();
         // Pulihkan sesi superadmin jika kembali dari mode impersonate
@@ -258,16 +272,14 @@ class Auth {
             Helper::redirect('../superadmin/index.php');
         }
         if (!self::check() || self::role() !== 'superadmin') {
-            header("Location: {$redirectUrl}");
-            exit;
+            self::authRedirect($redirectUrl);
         }
         self::enforce2Fa();
     }
 
     public static function requireTenantAdmin(string $redirectUrl = '../admin/login.php'): void {
         if (!self::check() || !in_array(self::role(), ['admin', 'teacher'])) {
-            header("Location: {$redirectUrl}");
-            exit;
+            self::authRedirect($redirectUrl);
         }
         $user = self::user();
         if ($user['tenant_id'] != Tenant::id()) {
@@ -281,16 +293,14 @@ class Auth {
 
     public static function requireStudent(string $redirectUrl = '../index.php', bool $allowAdminPreview = false): void {
         if (!self::check()) {
-            header("Location: {$redirectUrl}");
-            exit;
+            self::authRedirect($redirectUrl);
         }
         $role = self::role();
         if ($role !== 'student') {
             if ($allowAdminPreview && in_array($role, ['admin', 'teacher', 'superadmin'])) {
                 // Izinkan akses pratinjau untuk peran admin / guru / superadmin
             } else {
-                header("Location: {$redirectUrl}");
-                exit;
+                self::authRedirect($redirectUrl);
             }
         }
         self::enforce2Fa();

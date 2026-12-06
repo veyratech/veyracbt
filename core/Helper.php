@@ -41,7 +41,14 @@ class Helper {
     }
 
     public static function redirect(string $path): void {
-        header("Location: " . self::baseUrl($path));
+        $url = self::baseUrl($path);
+        if (!headers_sent()) {
+            header("Location: " . $url);
+        } else {
+            // Fallback: output sudah dimulai (BOM, echo liar, dll) — pakai JS
+            // agar user tidak terjebak halaman putih tanpa informasi.
+            echo '<!doctype html><script>window.location.replace("' . htmlspecialchars($url, ENT_QUOTES) . '")</script>';
+        }
         exit;
     }
 
