@@ -4,9 +4,9 @@
  */
 
 return [
-    'superadmin' => 7200,
-    'admin'      => 3600,
-    'teacher'    => 3600,
+    'superadmin' => 14400,
+    'admin'      => 14400,
+    'teacher'    => 14400,
     'student'    => 7200,
-    'warning_before' => 120,
+    'warning_before' => 300,
 ];

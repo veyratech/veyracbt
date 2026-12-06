@@ -104,17 +104,35 @@ class Helper {
     public static function verifyCsrf(): void {
         if (session_status() === PHP_SESSION_NONE) session_start();
         $token = $_POST['_csrf'] ?? '';
-        if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], (string)$token)) {
-            // Diagnostik live (cPanel → error log): lihat sisi mana yang tidak sinkron.
-            error_log('[CBT CSRF] 403 di ' . ($_SERVER['REQUEST_URI'] ?? '?') .
-                ' | sess_id=' . (session_id() ?: '(none)') .
-                ' | sess_has=' . (isset($_SESSION['csrf_token']) ? 'yes' : 'NO') .
-                ' | post_has=' . (!empty($token) ? 'yes' : 'NO') .
-                ' | auth_user=' . (isset($_SESSION['auth_user']['username']) ? $_SESSION['auth_user']['username'] : '(none)') .
-                ' | save_path=' . ini_get('session.save_path'));
-            http_response_code(403);
-            die('Permintaan ditolak: token keamanan (CSRF) tidak valid atau kedaluwarsa. Silakan muat ulang halaman dan coba lagi.');
+
+        // Case 1: token cocok dengan sesi (normal).
+        $sessToken = (string)($_SESSION['csrf_token'] ?? '');
+        if ($token !== '' && $sessToken !== '' && hash_equals($sessToken, $token)) {
+            return;
         }
+
+        // Case 2: form "basi" setelah sesi hangus + login ulang (idle timeout / SSO).
+        // Re-adopt token lama dari cookie cbt_csrf_prev (scoped user, window 30 menit).
+        if ($token !== '' && !empty($_COOKIE['cbt_csrf_prev'])) {
+            $parts     = explode('|', (string) $_COOKIE['cbt_csrf_prev'], 2);
+            $cookieUid = (string) ($parts[0] ?? '');
+            $prevToken = (string) ($parts[1] ?? '');
+            $curUid    = (string) ($_SESSION['auth_user']['id'] ?? '');
+            if ($curUid !== '' && hash_equals($curUid, $cookieUid)
+                && $prevToken !== '' && hash_equals($prevToken, $token)) {
+                return; // valid: user sama, token sebelumnya, masih dalam window
+            }
+        }
+
+        // Invalid — 403
+        error_log('[CBT CSRF] 403 di ' . ($_SERVER['REQUEST_URI'] ?? '?') .
+            ' | sess_id=' . (session_id() ?: '(none)') .
+            ' | sess_has=' . (isset($_SESSION['csrf_token']) ? 'yes' : 'NO') .
+            ' | post_has=' . (!empty($token) ? 'yes' : 'NO') .
+            ' | auth_user=' . (isset($_SESSION['auth_user']['username']) ? $_SESSION['auth_user']['username'] : '(none)') .
+            ' | save_path=' . ini_get('session.save_path'));
+        http_response_code(403);
+        die('Permintaan ditolak: token keamanan (CSRF) tidak valid atau kedaluwarsa. Silakan muat ulang halaman dan coba lagi.');
     }
 
     /**

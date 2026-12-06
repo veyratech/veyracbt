@@ -405,6 +405,23 @@ class Auth {
 
     public static function logout(): void {
         if (session_status() === PHP_SESSION_NONE) session_start();
+
+        // ── Wariskan token CSRF (scoped per-user, window 30 menit) ──
+        // Agar form yang masih terbuka TETAP valid setelah idle timeout /
+        // logout + login ulang SSO. Aman: HttpOnly + SameSite=Lax + terikat
+        // user id, jadi hanya di-re-adopt untuk user yang sama.
+        $uid = (string)($_SESSION['auth_user']['id'] ?? '');
+        $tok = (string)($_SESSION['csrf_token'] ?? '');
+        if ($uid !== '' && $tok !== '' && !headers_sent()) {
+            setcookie('cbt_csrf_prev', $uid . '|' . $tok, [
+                'expires'  => time() + 1800,
+                'path'     => '/',
+                'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $p = session_get_cookie_params();
