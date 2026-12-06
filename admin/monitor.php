@@ -2,6 +2,23 @@
 // Force no-cache to prevent stale JS ReferenceError from old cached versions
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
+header('Expires: 0');
+
+// ── PENANGKAP FATAL: error PHP tampil di layar, bukan halaman putih total ──
+set_exception_handler(function (Throwable $e) {
+    $info = sprintf('[MONITOR-FATAL|class=%s|line=%d|file=%s] %s',
+        get_class($e), $e->getLine(), $e->getFile(), $e->getMessage());
+    error_log($info . "\n" . $e->getTraceAsString());
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=utf-8');
+    }
+    echo '<div style="background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d;font:12px/1.6 Consolas,monospace;padding:14px 18px;border-radius:10px;margin:14px;white-space:pre-wrap;max-width:900px;">'
+        . 'ERROR LIVE MONITOR (tangkap fatal):' . "\n\n"
+        . htmlspecialchars($info . "\n\n" . $e->getTraceAsString())
+        . '<br><br>← Screenshot/copy teks di atas, lalu kirim ke teknisi.</div>';
+    exit(1);
+});
 /**
  * Live Monitoring Pengawas Ujian — Enhanced Proctoring Center
  * Real-time heartbeat, anti-cheat violation ticker, countdown timers,
@@ -12,7 +29,11 @@ $pageTitle = "Live Monitor Pengawas";
 require_once __DIR__ . '/_bootstrap.php';
 
 $examId = (int)($_GET['exam_id'] ?? 0);
-$examsList = Database::fetchAll("SELECT id, title, token FROM exams WHERE tenant_id = ? ORDER BY id DESC", [$tenantId]);
+try {
+    $examsList = Database::fetchAll("SELECT id, title, token FROM exams WHERE tenant_id = ? ORDER BY id DESC", [$tenantId]);
+} catch (\Throwable $e) {
+    $examsList = [];
+}
 
 if ($examId === 0 && !empty($examsList)) {
     $examId = (int)$examsList[0]['id'];
