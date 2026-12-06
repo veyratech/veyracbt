@@ -156,7 +156,7 @@ class Auth {
         $user = Database::fetch("SELECT * FROM superadmins WHERE username = ? OR email = ? LIMIT 1", [$username, $username]);
         if ($user && password_verify($password, $user['password'])) {
             if (session_status() === PHP_SESSION_NONE) session_start();
-            session_regenerate_id(true);
+            Helper::regenerateSessionId();
             Helper::loginRateClear($key);
             $_SESSION['auth_user'] = [
                 'id'       => $user['id'],
@@ -188,7 +188,7 @@ class Auth {
         );
         if ($user && password_verify($password, $user['password'])) {
             if (session_status() === PHP_SESSION_NONE) session_start();
-            session_regenerate_id(true);
+            Helper::regenerateSessionId();
             Helper::loginRateClear($key);
             $_SESSION['auth_user'] = [
                 'id'        => $user['id'],
@@ -224,7 +224,7 @@ class Auth {
         );
         if ($student && password_verify($password, $student['password'])) {
             if (session_status() === PHP_SESSION_NONE) session_start();
-            session_regenerate_id(true);
+            Helper::regenerateSessionId();
             Helper::loginRateClear($key);
             $_SESSION['auth_user'] = [
                 'id'         => $student['id'],

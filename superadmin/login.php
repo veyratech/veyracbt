@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = trim($_POST['password'] ?? '');
 
     if (Auth::loginSuperadmin($username, $password)) {
-        session_regenerate_id(true);
+        Helper::regenerateSessionId();
         if (Auth::is2faRequired()) {
             Helper::redirect('../admin/totp-verify.php');
         }

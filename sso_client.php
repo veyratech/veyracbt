@@ -182,7 +182,14 @@ class SsoClient
             session_start();
         }
 
+        // Regenerate session ID, tapi pertahankan token CSRF (jika ada) agar
+        // form yang sudah ter-render sebelum regenerasi tidak gagal validasi.
+        $keepCsrf = $_SESSION['csrf_token'] ?? null;
         session_regenerate_id(true);
+        if ($keepCsrf !== null) {
+            $_SESSION['csrf_token'] = $keepCsrf;
+        }
+
         $_SESSION['sso_user'] = $user;
         $_SESSION['sso_authenticated_at'] = time();
     }

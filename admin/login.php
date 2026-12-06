@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'name' => $cu['tenant_name'],
                 ]);
                 if (Auth::loginTenantUser((int)$cu['tenant_id'], $username, $password)) {
-                    session_regenerate_id(true);
+                    Helper::regenerateSessionId();
                     if (Auth::is2faRequired()) {
                         Helper::redirect('../admin/totp-verify.php');
                     }

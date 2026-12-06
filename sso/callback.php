@@ -91,7 +91,7 @@ try {
             exit;
         }
 
-        session_regenerate_id(true);
+        Helper::regenerateSessionId();
         $authPayload = [
             'id'       => (int)$sa['id'],
             'username' => $sa['username'],
@@ -239,7 +239,7 @@ try {
             exit;
         }
 
-        session_regenerate_id(true);
+        Helper::regenerateSessionId();
         $authPayload = [
             'id'        => (int)$user['id'],
             'tenant_id' => (int)$user['tenant_id'],
@@ -313,7 +313,7 @@ try {
             exit;
         }
 
-        session_regenerate_id(true);
+        Helper::regenerateSessionId();
         $authPayload = [
             'id'         => (int)$student['id'],
             'tenant_id'  => (int)$student['tenant_id'],

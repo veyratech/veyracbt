@@ -56,3 +56,8 @@ $PROFILE.txt
 .cv.txt
 .dj.txt
 /test_*.php
+
+# File diagnostik sementara (upload manual ke live bila perlu, jangan ikut deploy)
+diag-sesi.php
+csrf-diag.php
+deploy-csrf-fix.zip

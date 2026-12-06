@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Database::update('users', [
                 'password' => password_hash($new, PASSWORD_BCRYPT)
             ], 'id = :id AND tenant_id = :tenant_id', ['id' => $user['id'], 'tenant_id' => $tenantId]);
-            session_regenerate_id(true);
+            Helper::regenerateSessionId();
             Helper::setFlash('success', 'Kata sandi berhasil diubah.');
         }
         Helper::redirect('admin/profile.php');

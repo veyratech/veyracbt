@@ -28,6 +28,30 @@ if (!empty($_GET['token'])) {
     exit;
 }
 
+// ── Guard fallback .htaccess ──
+// Jika URI bukan root aplikasi, request ini masuk lewat fallback mod_rewrite
+// (file fisik tidak ada — biasanya browser sedang fetch asset CSS/JS/font).
+// Kembalikan 404 polos, JANGAN redirect berbasis role: redirect HTML ke
+// request asset akan ditolak strict MIME checking (X-Content-Type-Options: nosniff)
+// dan membuat seluruh stylesheet panel hilang.
+// Base path diturunkan dari SCRIPT_NAME agar jalan di subfolder lokal
+// (htdocs/cbtonline → "/cbtonline/") sekaligus web root live ("/").
+$__uriPath = $_SERVER['REQUEST_URI'] ?? '/';
+if (($__q = strpos($__uriPath, '?')) !== false && $__q > 0) {
+    $__uriPath = substr($__uriPath, 0, $__q);
+}
+$__script  = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
+$__baseDir = substr($__script, 0, (int) (strrpos($__script, '/') ?: 0));
+if ($__baseDir === '') {
+    $__baseDir = '/';
+}
+$__rootUrl = $__baseDir === '/' ? '/' : $__baseDir . '/';
+if ($__uriPath !== $__rootUrl && $__uriPath !== $__script) {
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=UTF-8');
+    exit('404 Not Found');
+}
+
 Helper::checkMaintenance();
 
 $ssoLoginUrl = sso()->getLoginUrl();

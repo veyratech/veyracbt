@@ -105,8 +105,31 @@ class Helper {
         if (session_status() === PHP_SESSION_NONE) session_start();
         $token = $_POST['_csrf'] ?? '';
         if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], (string)$token)) {
+            // Diagnostik live (cPanel → error log): lihat sisi mana yang tidak sinkron.
+            error_log('[CBT CSRF] 403 di ' . ($_SERVER['REQUEST_URI'] ?? '?') .
+                ' | sess_id=' . (session_id() ?: '(none)') .
+                ' | sess_has=' . (isset($_SESSION['csrf_token']) ? 'yes' : 'NO') .
+                ' | post_has=' . (!empty($token) ? 'yes' : 'NO') .
+                ' | auth_user=' . (isset($_SESSION['auth_user']['username']) ? $_SESSION['auth_user']['username'] : '(none)') .
+                ' | save_path=' . ini_get('session.save_path'));
             http_response_code(403);
             die('Permintaan ditolak: token keamanan (CSRF) tidak valid atau kedaluwarsa. Silakan muat ulang halaman dan coba lagi.');
+        }
+    }
+
+    /**
+     * Pengganti session_regenerate_id(true) yang AMAN untuk CSRF:
+     * token csrf dipindahkan ke sesi baru agar form yang sudah ter-render
+     * sebelum regenerasi (login, SSO, ganti password, tab lain, dll.)
+     * tidak tiba-tiba gagal validasi (403) saat disubmit.
+     * Keamanan tetap terjaga: token tetap per-sesi & tidak bisa dibaca attacker.
+     */
+    public static function regenerateSessionId(): void {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $keepCsrf = $_SESSION['csrf_token'] ?? null;
+        session_regenerate_id(true);
+        if ($keepCsrf !== null) {
+            $_SESSION['csrf_token'] = $keepCsrf;
         }
     }
 

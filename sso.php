@@ -102,7 +102,7 @@ if ($userRole === 'admin' || $userRole === 'teacher') {
         [$userId, $tenantId]
     );
     if ($user) {
-        session_regenerate_id(true);
+        Helper::regenerateSessionId();
         $_SESSION['auth_user'] = [
             'id'        => (int)$user['id'],
             'tenant_id' => (int)$user['tenant_id'],
@@ -121,7 +121,7 @@ if ($userRole === 'admin' || $userRole === 'teacher') {
         [$userId, $tenantId]
     );
     if ($student) {
-        session_regenerate_id(true);
+        Helper::regenerateSessionId();
         $_SESSION['auth_user'] = [
             'id'         => (int)$student['id'],
             'tenant_id'  => (int)$student['tenant_id'],

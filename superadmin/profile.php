@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'password' => $newHash,
             ], 'id = :id', ['id' => $saId]);
 
-            session_regenerate_id(true);
+            Helper::regenerateSessionId();
             Helper::setFlash('success', 'Kata sandi akun Superadmin berhasil diubah. Sistem sekarang jauh lebih aman!');
         }
         Helper::redirect('superadmin/profile.php#password-section');
