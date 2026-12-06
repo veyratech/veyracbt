@@ -990,6 +990,13 @@ if (!$schoolInitials) {
                     <?php endif; ?>
                 </a>
 
+                <a href="reset-exam.php" class="fan-nav-item <?= $currentPage === 'reset-exam.php' ? 'active' : '' ?>">
+                    <div class="fan-nav-content">
+                        <svg class="fan-nav-svg" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                        <span>Reset Ujian</span>
+                    </div>
+                </a>
+
                 <a href="results.php" class="fan-nav-item <?= $currentPage === 'results.php' ? 'active' : '' ?>">
                     <div class="fan-nav-content">
                         <svg class="fan-nav-svg" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
