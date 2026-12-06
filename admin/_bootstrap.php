@@ -29,6 +29,11 @@ $user = Auth::user();
 $school = Tenant::get();
 $tenantId = (int)$school['id'];
 
+// Generate token + mirror cookie SEKARANG (sebelum HTML di-output), agar
+// Set-Cookie belum terlambat. Ini membuat "form terakhir" selalu recoverable
+// walau sesi berubah (SSO re-login / idle) — lihat Helper::csrfToken/verifyCsrf.
+Helper::csrfToken();
+
 // Force password change if using default credentials
 if (Auth::isDefaultPassword($user['id'], $user['role'])) {
     $_SESSION['force_password_change'] = true;

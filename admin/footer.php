@@ -48,16 +48,19 @@ document.querySelectorAll('.modal-backdrop form').forEach(f => {
                     // 403 CSRF = form ter-render dari sesi lama (idle timeout, logout,
                     // atau login ulang SSO mengubah/membuang sesi). Token form sudah
                     // tidak valid — reload untuk mengambil token segar, tampilkan
-                    // notice sekali via sessionStorage, dan JANGAN alert (halaman
-                    // sedang pergi).
+                    // notice + diagnostik server, dan JANGAN alert (halaman sedang pergi).
                     return r.text().then(txt => {
-                        if (/token keamanan|CSRF/i.test(txt)) {
-                            console.warn('[CBT] 403 CSRF — form basi (sesi berubah), auto-reload untuk token baru');
-                            try { sessionStorage.setItem('__cbt_csrf_notice__', '1'); } catch (err) {}
+                        console.error('[CBT CSRF 403] ' + txt);
+                        if (/CSRF-403/i.test(txt)) {
+                            var m = txt.match(/\[CSRF-403[^\]]*\]/);
+                            try {
+                                sessionStorage.setItem('__cbt_csrf_notice__', '1');
+                                if (m) sessionStorage.setItem('__cbt_csrf_diag__', m[0]);
+                            } catch (err) {}
                             window.location.reload();
                             return;
                         }
-                        Promise.reject(new Error("HTTP " + r.status + ': ' + txt.substring(0, 200)));
+                        Promise.reject(new Error("HTTP " + r.status + ': ' + txt.substring(0, 300)));
                     });
                 } else {
                     return r.text().then(txt => Promise.reject(new Error("HTTP " + r.status + ': ' + txt.substring(0, 200))));
@@ -73,19 +76,26 @@ document.querySelectorAll('.modal-backdrop form').forEach(f => {
 console.log('[CBT] Modal submit handlers attached to ' + document.querySelectorAll('.modal-backdrop form').length + ' forms');
 
 // Notice sekali: jika halaman ini hasil auto-reload karena 403 CSRF
-// (sesi berubah saat form terbuka), beri tahu user bahwa data form hilang.
+// (sesi berubah saat form terbuka), beri tahu user bahwa data form hilang,
+// plus detail diagnostik server (kalau ada) agar mudah dilaporkan.
 (function () {
     var KEY = '__cbt_csrf_notice__';
     var show = false;
-    try { show = sessionStorage.getItem(KEY) === '1'; sessionStorage.removeItem(KEY); } catch (e) {}
+    var diag = '';
+    try {
+        show = sessionStorage.getItem(KEY) === '1';
+        sessionStorage.removeItem(KEY);
+        diag = sessionStorage.getItem('__cbt_csrf_diag__') || '';
+        sessionStorage.removeItem('__cbt_csrf_diag__');
+    } catch (e) {}
     if (!show) return;
     var d = document.createElement('div');
     d.setAttribute('role', 'alert');
-    d.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.12);max-width:90vw;text-align:center;';
-    d.textContent = '⚠️ Sesi Anda diperbarui (idle timeout / masuk ulang). Data form sebelumnya tidak tersimpan — silakan ulangi.';
+    d.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.12);max-width:90vw;text-align:center;white-space:pre-line;';
+    d.textContent = '⚠️ Sesi Anda diperbarui (idle timeout / masuk ulang). Data form sebelumnya tidak tersimpan — silakan ulangi.' + (diag ? '\n\n' + diag : '');
     var attach = function () {
         document.body.appendChild(d);
-        setTimeout(function () { d.remove(); }, 8000);
+        setTimeout(function () { d.remove(); }, 20000);
     };
     if (document.body) attach();
     else document.addEventListener('DOMContentLoaded', attach);

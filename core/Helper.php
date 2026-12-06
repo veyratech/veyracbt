@@ -92,7 +92,28 @@ class Helper {
         if (empty($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
-        return $_SESSION['csrf_token'];
+        $tok = (string) $_SESSION['csrf_token'];
+
+        // ── Mirror ke cookie (untuk user terautentikasi) ──
+        // Menjamin "form terakhir yang di-render" selalu bisa di-recover walau
+        // sesinya mati lewat jalur apa pun (SSO re-login, GC, browser close).
+        // Aman: HttpOnly + SameSite=Lax + terikat user id; hanya di-re-adopt
+        // untuk user yang sama (lihat verifyCsrf case-2).
+        $uid = (string)($_SESSION['auth_user']['id'] ?? '');
+        if ($uid !== '') {
+            $mirror = $uid . '|' . $tok;
+            if ((string)($_COOKIE['cbt_csrf_prev'] ?? '') !== $mirror && !headers_sent()) {
+                setcookie('cbt_csrf_prev', $mirror, [
+                    'expires'  => time() + 1800,
+                    'path'     => '/',
+                    'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]);
+            }
+        }
+
+        return $tok;
     }
 
     /** Return hidden input field to be embedded inside every <form> */
@@ -113,26 +134,38 @@ class Helper {
 
         // Case 2: form "basi" setelah sesi hangus + login ulang (idle timeout / SSO).
         // Re-adopt token lama dari cookie cbt_csrf_prev (scoped user, window 30 menit).
-        if ($token !== '' && !empty($_COOKIE['cbt_csrf_prev'])) {
-            $parts     = explode('|', (string) $_COOKIE['cbt_csrf_prev'], 2);
-            $cookieUid = (string) ($parts[0] ?? '');
-            $prevToken = (string) ($parts[1] ?? '');
-            $curUid    = (string) ($_SESSION['auth_user']['id'] ?? '');
+        $cookiePrev = (string)($_COOKIE['cbt_csrf_prev'] ?? '');
+        $case2 = false;
+        if ($token !== '' && $cookiePrev !== '') {
+            $parts     = explode('|', $cookiePrev, 2);
+            $cookieUid = (string)($parts[0] ?? '');
+            $prevToken = (string)($parts[1] ?? '');
+            $curUid    = (string)($_SESSION['auth_user']['id'] ?? '');
             if ($curUid !== '' && hash_equals($curUid, $cookieUid)
                 && $prevToken !== '' && hash_equals($prevToken, $token)) {
-                return; // valid: user sama, token sebelumnya, masih dalam window
+                $case2 = true;
             }
         }
+        if ($case2) {
+            return; // valid: user sama, token sebelumnya, masih dalam window
+        }
 
-        // Invalid — 403
-        error_log('[CBT CSRF] 403 di ' . ($_SERVER['REQUEST_URI'] ?? '?') .
-            ' | sess_id=' . (session_id() ?: '(none)') .
-            ' | sess_has=' . (isset($_SESSION['csrf_token']) ? 'yes' : 'NO') .
-            ' | post_has=' . (!empty($token) ? 'yes' : 'NO') .
-            ' | auth_user=' . (isset($_SESSION['auth_user']['username']) ? $_SESSION['auth_user']['username'] : '(none)') .
-            ' | save_path=' . ini_get('session.save_path'));
+        // Invalid — 403 + diagnostik ringkas (muncul di response body & error_log)
+        $uid   = $_SESSION['auth_user']['id'] ?? 'none';
+        $uname = $_SESSION['auth_user']['username'] ?? '(none)';
+        $diag  = sprintf(
+            'CSRF-403|sess_has=%s|post_has=%s|uid=%s|cookie=%s|cookie_uid_match=%s|path=%s|save=%s',
+            $sessToken !== '' ? 'yes' : 'NO',
+            $token !== '' ? 'yes' : 'NO',
+            $uid,
+            $cookiePrev !== '' ? 'yes' : 'NO',
+            ($cookiePrev !== '' && strpos($cookiePrev, (string)$uid . '|') === 0) ? 'yes' : 'no',
+            $_SERVER['REQUEST_URI'] ?? '?',
+            ini_get('session.save_path') ?: 'host-default'
+        );
+        error_log('[CBT CSRF] ' . $diag);
         http_response_code(403);
-        die('Permintaan ditolak: token keamanan (CSRF) tidak valid atau kedaluwarsa. Silakan muat ulang halaman dan coba lagi.');
+        die('Permintaan ditolak: token keamanan (CSRF) tidak valid atau kedaluwarsa. Silakan muat ulang halaman dan coba lagi. [' . $diag . ']');
     }
 
     /**
