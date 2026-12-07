@@ -53,6 +53,40 @@ $bestAvg = Database::fetchColumn(
     [(int)$student['id'], $tenantId]);
 $bestAvg = ($bestAvg !== null && $bestAvg !== '') ? (float)$bestAvg : 0;
 
+// ── Data Performansi: riwayat nilai + ringkasan per mata pelajaran ──────
+$scoreHistory = Database::fetchAll(
+    "SELECT es.score, e.title, COALESCE(es.finish_time, es.start_time) AS ts
+     FROM exam_sessions es
+     JOIN exams e ON es.exam_id = e.id
+     WHERE es.student_id = ? AND es.tenant_id = ? AND es.status = 'completed' AND es.score IS NOT NULL
+     ORDER BY ts ASC
+     LIMIT 30",
+    [(int)$student['id'], $tenantId]
+);
+
+$subjectSummary = Database::fetchAll(
+    "SELECT s.name AS subject_name,
+            COUNT(*) AS jml_ujian,
+            COALESCE(ROUND(AVG(es.score), 1), 0) AS rata,
+            COALESCE(MAX(es.score), 0) AS tertinggi,
+            COALESCE(MIN(es.score), 0) AS terendah
+     FROM exam_sessions es
+     JOIN exams e ON es.exam_id = e.id
+     JOIN question_banks qb ON e.bank_id = qb.id
+     JOIN subjects s ON qb.subject_id = s.id
+     WHERE es.student_id = ? AND es.tenant_id = ? AND es.status = 'completed' AND es.score IS NOT NULL
+     GROUP BY s.name
+     ORDER BY rata DESC",
+    [(int)$student['id'], $tenantId]
+);
+
+$chartData = [
+    'labels' => array_map(fn($r) => date('d M', strtotime($r['ts'])), $scoreHistory),
+    'scores' => array_map(fn($r) => (float)$r['score'], $scoreHistory),
+    'titles' => array_map(fn($r) => $r['title'], $scoreHistory),
+];
+$chartJson = json_encode($chartData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
+
 // ── Gamification Data ──────────────────────────────────────
 // Learning streak: hitung hari berturut-turut ada aktivitas (exam atau practice)
 $_streakDays = (int)Database::fetchColumn(
@@ -145,6 +179,28 @@ $tenantName = $school['name'] ?? '';
 .ds-icon { font-size:20px;margin-bottom:5px; }
 .ds-val { font-size:21px;font-weight:900;color:var(--text);line-height:1; }
 .ds-lbl { font-size:10px;color:var(--muted);font-weight:700;margin-top:3px;text-transform:uppercase;letter-spacing:.3px; }
+
+/* ── WIDGET PERFORMANSI: grafik nilai + ringkasan per mapel ── */
+.perf-grid { display:grid; grid-template-columns:1.5fr 1fr; gap:14px; margin-bottom:22px; }
+@media (max-width:900px){ .perf-grid{ grid-template-columns:1fr; } }
+.perf-card { background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px; }
+.pc-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px; }
+.pc-title { font-size:13px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px; }
+.pc-note { font-size:10px;color:var(--muted);font-weight:600; }
+.pc-canvas-wrap { position:relative;height:220px; }
+.pc-fallback { font-size:12px;color:var(--muted);line-height:1.7; }
+.pc-fallback .fb-row { display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border); }
+.pc-fallback .fb-row:last-child { border-bottom:none; }
+.pc-fallback .fb-title { color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%; }
+.subj-list { display:flex;flex-direction:column;gap:10px; }
+.subj-item { border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--bg,#f8fafc); }
+.subj-top { display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px; }
+.subj-name { font-size:12.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.subj-cnt { font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap; }
+.subj-bar { height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:6px; }
+.subj-bar-fill { height:100%;border-radius:3px; }
+.subj-nums { display:flex;gap:12px;font-size:10.5px;color:var(--muted); }
+.subj-nums b { color:var(--text); }
 
 .sec-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:10px; }
 .sec-title { font-size:14px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px; }
@@ -483,6 +539,108 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
         </div>
     <?php endforeach; ?>
 </div>
+<?php endif; ?>
+
+<?php if (!empty($scoreHistory)): ?>
+<!-- PERFORMANSI: grafik nilai + ringkasan per mata pelajaran -->
+<div class="sec-head"><div class="sec-title">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Performansi Nilai</div><span class="sec-badge"><?= count($scoreHistory) ?> Ujian Terekam</span></div>
+<div class="perf-grid">
+    <div class="perf-card">
+        <div class="pc-head">
+            <span class="pc-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.5" style="vertical-align:-2px;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>Tren Nilai Ujian</span>
+            <span class="pc-note">hijau &ge;75 &middot; kuning 60&ndash;74 &middot; merah &lt;60</span>
+        </div>
+        <div class="pc-canvas-wrap"><canvas id="scoreChart"></canvas></div>
+        <div id="scoreChartFallback" style="display:none;" class="pc-fallback">
+            <?php foreach (array_slice($scoreHistory, -5) as $fh): ?>
+                <div class="fb-row"><span class="fb-title"><?= htmlspecialchars($fh['title']) ?></span><span><?= date('d M', strtotime($fh['ts'])) ?> &mdash; <b><?= number_format((float)$fh['score'], 1) ?></b></span></div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <div class="perf-card">
+        <div class="pc-head"><span class="pc-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" style="vertical-align:-2px;"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Ringkasan Per Mata Pelajaran</span></div>
+        <div class="subj-list">
+            <?php if (empty($subjectSummary)): ?>
+                <div class="pc-note">Belum ada nilai per mapel.</div>
+            <?php else: foreach ($subjectSummary as $ss):
+                $pct = (int)min(100, (float)$ss['rata']);
+                $barColor = $pct >= 75 ? '#059669' : ($pct >= 60 ? '#d97706' : '#dc2626');
+            ?>
+                <div class="subj-item">
+                    <div class="subj-top">
+                        <span class="subj-name"><?= htmlspecialchars($ss['subject_name']) ?></span>
+                        <span class="subj-cnt"><?= (int)$ss['jml_ujian'] ?> ujian</span>
+                    </div>
+                    <div class="subj-bar"><div class="subj-bar-fill" style="width:<?= $pct ?>%;background:<?= $barColor ?>;"></div></div>
+                    <div class="subj-nums">
+                        <span>Rata-rata <b><?= number_format((float)$ss['rata'], 1) ?></b></span>
+                        <span>Tinggi <b><?= number_format((float)$ss['tertinggi'], 1) ?></b></span>
+                        <span>Rendah <b><?= number_format((float)$ss['terendah'], 1) ?></b></span>
+                    </div>
+                </div>
+            <?php endforeach; endif; ?>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+<script>
+(function () {
+    'use strict';
+    var D = <?= $chartJson ?>;
+    var cv = document.getElementById('scoreChart');
+    if (!cv || !D.labels || !D.labels.length) return;
+    if (typeof Chart === 'undefined') {
+        // CDN tidak muat (offline dsb) → fallback: tampilkan daftar nilai terakhir
+        cv.parentElement.style.display = 'none';
+        document.getElementById('scoreChartFallback').style.display = 'block';
+        return;
+    }
+    var ctx = cv.getContext('2d');
+    var grad = ctx.createLinearGradient(0, 0, 0, 220);
+    grad.addColorStop(0, 'rgba(2,132,199,.25)');
+    grad.addColorStop(1, 'rgba(2,132,199,0)');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: D.labels,
+            datasets: [{
+                label: 'Nilai',
+                data: D.scores,
+                borderColor: '#0284c7',
+                backgroundColor: grad,
+                fill: true,
+                tension: 0.35,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointBackgroundColor: D.scores.map(function (s) {
+                    return s >= 75 ? '#059669' : (s >= 60 ? '#d97706' : '#dc2626');
+                })
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: function (items) { return D.titles[items[0].dataIndex]; },
+                        label: function (c) { return 'Nilai: ' + c.parsed.y; }
+                    }
+                }
+            },
+            scales: {
+                y: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 10 } }, grid: { color: 'rgba(148,163,184,.15)' } },
+                x: { ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } }
+            }
+        }
+    });
+})();
+</script>
 <?php endif; ?>
 
 <!-- MODAL TOKEN -->

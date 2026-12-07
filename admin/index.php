@@ -182,6 +182,33 @@ $hardestQs = Database::fetchAll(
      GROUP BY q.id ORDER BY pct ASC LIMIT 5",
     [$tenantId]
 );
+
+// ── Analitik Nilai: rata-rata per ujian + ringkasan per mata pelajaran ──
+$examAvgList = Database::fetchAll(
+    "SELECT e.id, e.title, e.start_time,
+            ROUND(AVG(es.score),1) AS rata, COUNT(*) AS jml_siswa
+     FROM exams e
+     JOIN exam_sessions es ON es.exam_id = e.id
+     WHERE e.tenant_id = ? AND es.status = 'completed' AND es.score IS NOT NULL
+     GROUP BY e.id
+     ORDER BY e.start_time DESC
+     LIMIT 12",
+    [$tenantId]
+);
+$subjAdminSummary = Database::fetchAll(
+    "SELECT s.name AS subject_name,
+            COUNT(DISTINCT e.id) AS jml_ujian,
+            COUNT(es.id) AS jml_sesi,
+            COALESCE(ROUND(AVG(es.score),1), 0) AS rata
+     FROM subjects s
+     JOIN question_banks qb ON qb.subject_id = s.id
+     JOIN exams e ON e.bank_id = qb.id
+     JOIN exam_sessions es ON es.exam_id = e.id
+     WHERE s.tenant_id = ? AND es.status = 'completed' AND es.score IS NOT NULL
+     GROUP BY s.id, s.name
+     ORDER BY rata DESC",
+    [$tenantId]
+);
 ?>
 
 <style>
@@ -776,6 +803,63 @@ $hardestQs = Database::fetchAll(
                 <div class="fan-donut-stat-pct" id="donut-low-pct"><?= $pctLow ?>%</div>
                 <div class="fan-donut-stat-sub" id="donut-low-cnt"><?= $cntLow ?> Siswa</div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 2B: ANALITIK NILAI (RATA-RATA PER UJIAN + RINGKASAN PER MATEL) -->
+<div class="fan-charts-grid">
+    <div class="fan-chart-card">
+        <div class="fan-chart-header">
+            <div>
+                <div class="fan-section-heading">Tren Nilai per Ujian</div>
+                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Rata-rata nilai tiap ujian &middot; 12 ujian terakhir</div>
+            </div>
+        </div>
+        <div style="display: flex; align-items: flex-end; gap: 8px; height: 175px; padding: 10px 4px 0;">
+            <?php if (empty($examAvgList)): ?>
+                <div style="margin: auto; font-size: 12px; color: #94a3b8;">Belum ada nilai ujian untuk ditampilkan.</div>
+            <?php else: foreach ($examAvgList as $ea):
+                $eaRata = (float)$ea['rata'];
+                $eaH  = max(12, (int)round(($eaRata / 100) * 145));
+                $eaCol = $eaRata >= 75 ? '#059669' : ($eaRata >= 60 ? '#d97706' : '#dc2626');
+            ?>
+                <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; min-width: 0;"
+                     title="<?= htmlspecialchars($ea['title']) ?> — Rata-rata <?= $ea['rata'] ?> (<?= (int)$ea['jml_siswa'] ?> siswa, <?= date('d/m H:i', strtotime($ea['start_time'])) ?>)">
+                    <div style="font-size: 11px; font-weight: 800; color: <?= $eaCol ?>;"><?= $ea['rata'] ?></div>
+                    <div style="width: 100%; max-width: 44px; height: <?= $eaH ?>px; background: linear-gradient(180deg, <?= $eaCol ?>, <?= $eaCol ?>88); border-radius: 6px 6px 2px 2px;"></div>
+                    <div style="font-size: 9px; color: #64748b; text-align: center; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($ea['title']) ?>"><?= htmlspecialchars(mb_strimwidth($ea['title'], 0, 24, '…')) ?></div>
+                </div>
+            <?php endforeach; endif; ?>
+        </div>
+    </div>
+
+    <div class="fan-chart-card">
+        <div class="fan-chart-header">
+            <div>
+                <div class="fan-section-heading">Ringkasan per Mata Pelajaran</div>
+                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Rata-rata nilai sekolah per mapel dari semua ujian</div>
+            </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 2px;">
+            <?php if (empty($subjAdminSummary)): ?>
+                <div style="margin: auto; font-size: 12px; color: #94a3b8;">Belum ada data nilai per mapel.</div>
+            <?php else: foreach ($subjAdminSummary as $sa):
+                $saRata = (float)$sa['rata'];
+                $saPct  = (int)min(100, $saRata);
+                $saCol  = $saRata >= 75 ? '#059669' : ($saRata >= 60 ? '#d97706' : '#dc2626');
+            ?>
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px;">
+                        <b style="color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><?= htmlspecialchars($sa['subject_name']) ?></b>
+                        <span style="color: #64748b; font-size: 11px; white-space: nowrap;"><?= (int)$sa['jml_ujian'] ?> ujian &middot; rata-rata
+                            <b style="color: <?= $saCol ?>; font-size: 12.5px;"><?= number_format($saRata, 1) ?></b></span>
+                    </div>
+                    <div style="height: 7px; background: #f1f5f9; border-radius: 4px; margin-top: 6px; overflow: hidden;">
+                        <div style="height: 100%; width: <?= $saPct ?>%; background: linear-gradient(90deg, <?= $saCol ?>, <?= $saCol ?>bb); border-radius: 4px; transition: width .4s ease;"></div>
+                    </div>
+                </div>
+            <?php endforeach; endif; ?>
         </div>
     </div>
 </div>
