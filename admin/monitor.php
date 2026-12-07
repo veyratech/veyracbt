@@ -1249,11 +1249,175 @@ $monStep('D. layout admin (header + sidebar)');
     </div>
 </div>
 
+<!-- MODAL PUTAR ULANG REKAMAN WEBCAM -->
+<div class="modal-backdrop" id="modalReplay">
+    <div class="modal-dialog" style="max-width: 640px;">
+        <div class="modal-header" style="background: #0f172a; color: #fff; border-bottom: 1px solid #1e293b;">
+            <div>
+                <span style="font-size: 15px; font-weight: 700; color: #f8fafc;">⏪ Putar Ulang Rekaman Webcam</span>
+                <div style="font-size: 12px; color: #94a3b8; margin-top: 2px;">
+                    <span id="replayStudentName">-</span>
+                    <span id="replayStudentNis" style="margin-left: 6px;"></span>
+                </div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" style="color: #94a3b8; border-color: #334155;" data-close-modal onclick="closeReplayModal()">&times;</button>
+        </div>
+        <div class="modal-body" style="padding: 18px; background: #0b1120;">
+            <div style="position: relative; background: #0f172a; border-radius: 10px; overflow: hidden; aspect-ratio: 4/3;">
+                <img id="replayImg" src="" alt="Frame rekaman" style="width: 100%; height: 100%; object-fit: cover; display: none;">
+                <div id="replayEmpty" style="text-align: center; color: #64748b; padding: 20px; font-size: 13px;">
+                    Mengambil daftar rekaman...
+                </div>
+                <div id="replayTs" style="position: absolute; bottom: 10px; left: 10px; background: rgba(15,23,42,0.8); color: #f8fafc; font-family: monospace; font-size: 11.5px; padding: 4px 9px; border-radius: 4px; display: none;"></div>
+                <div id="replayCount" style="position: absolute; top: 10px; right: 10px; background: rgba(15,23,42,0.8); color: #cbd5e1; font-family: monospace; font-size: 11px; padding: 3px 8px; border-radius: 4px; display: none;"></div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 14px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-sm" id="replayPlayBtn" style="background: #2563eb; color: #fff; min-width: 88px;" onclick="replayToggle()">▶ Putar</button>
+                <button type="button" class="btn btn-outline btn-sm" style="color: #cbd5e1; border-color: #334155;" onclick="replayStep(-1)">⏮</button>
+                <button type="button" class="btn btn-outline btn-sm" style="color: #cbd5e1; border-color: #334155;" onclick="replayStep(1)">⏭</button>
+                <label style="font-size: 12px; color: #94a3b8; display: inline-flex; align-items: center; gap: 6px;">
+                    Kecepatan
+                    <select id="replaySpeed" onchange="replayApplySpeed()" style="background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 4px 8px; font-size: 12px;">
+                        <option value="2000" selected>1x (2 dtk/frame)</option>
+                        <option value="1000">2x (1 dtk/frame)</option>
+                        <option value="500">4x (0,5 dtk/frame)</option>
+                        <option value="20000">Real-time (20 dtk/frame)</option>
+                    </select>
+                </label>
+            </div>
+            <div style="margin-top: 12px; height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden;">
+                <div id="replayBar" style="height: 100%; width: 0%; background: #3b82f6; transition: width .2s;"></div>
+            </div>
+            <div id="replayMeta" style="font-size: 11px; color: #64748b; margin-top: 10px; line-height: 1.5;"></div>
+        </div>
+        <div class="modal-footer" style="background: #0f172a; border-top: 1px solid #1e293b; display: flex; justify-content: space-between;">
+            <span style="font-size: 11.5px; color: #64748b;">Frame direkam otomatis &bull; ±20 dtk/frame &bull; maks 540 frame (~3 jam)</span>
+            <button type="button" class="btn btn-outline btn-sm" style="color: #cbd5e1; border-color: #334155;" data-close-modal onclick="closeReplayModal()">Tutup</button>
+        </div>
+    </div>
+</div>
+
 <!-- CLIENT JAVASCRIPT: POLLING & REAL-TIME INTERACTION -->
 <script>
 let activeCamSessionId = 0;
 let camRefreshTimer = null;
 let currentMonitorView = localStorage.getItem('cbt_monitor_view') || 'table';
+
+/* ── PUTAR ULANG REKAMAN WEBCAM ───────────────────────────────── */
+const replayState = { frames: [], idx: -1, playing: false, timer: null, sessionId: 0 };
+
+function openReplayModal(sessionId, studentName) {
+    replayState.sessionId = sessionId;
+    replayState.frames = [];
+    replayState.idx = -1;
+    replayStop();
+    const modal = document.getElementById('modalReplay');
+    const emptyEl = document.getElementById('replayEmpty');
+    const img = document.getElementById('replayImg');
+    document.getElementById('replayStudentName').textContent = studentName || '-';
+    document.getElementById('replayStudentNis').textContent = '';
+    document.getElementById('replayTs').style.display = 'none';
+    document.getElementById('replayCount').style.display = 'none';
+    img.style.display = 'none';
+    img.removeAttribute('src');
+    emptyEl.style.display = 'block';
+    emptyEl.textContent = 'Mengambil daftar rekaman...';
+    document.getElementById('replayBar').style.width = '0%';
+    document.getElementById('replayMeta').textContent = '';
+    document.getElementById('replayPlayBtn').textContent = '▶ Putar';
+    modal.classList.add('show');
+
+    fetch('api-webcam-replay.php?session_id=' + sessionId)
+        .then(r => r.json())
+        .then(data => {
+            const s = data.session || {};
+            replayState.frames = data.frames || [];
+            document.getElementById('replayStudentNis').textContent = s.nis ? ('NIS: ' + s.nis) : '';
+            if (replayState.frames.length === 0) {
+                emptyEl.textContent = 'Belum ada frame rekaman untuk sesi ini (kamera mati/ditolak, atau rekaman belum dimulai).';
+                return;
+            }
+            emptyEl.style.display = 'none';
+            document.getElementById('replayMeta').textContent =
+                'Ujian: ' + (s.start_time || '-') + ' → ' + (s.finish_time || s.end_time || '-') +
+                '  •  Status: ' + (s.status || '-') +
+                '  •  ' + replayState.frames.length + ' frame terekam';
+            replayShowFrame(0);
+        })
+        .catch(() => {
+            emptyEl.textContent = 'Gagal mengambil daftar rekaman.';
+        });
+}
+
+function replayShowFrame(i) {
+    const st = replayState;
+    if (st.frames.length === 0) return;
+    st.idx = Math.max(0, Math.min(i, st.frames.length - 1));
+    const f = st.frames[st.idx];
+    const img = document.getElementById('replayImg');
+    img.src = f.url + '&t=' + Date.now();
+    img.style.display = 'block';
+    const tsEl = document.getElementById('replayTs');
+    tsEl.style.display = 'block';
+    tsEl.textContent = f.ts ? (f.ts.slice(8, 10) + '/' + f.ts.slice(5, 7) + '/' + f.ts.slice(0, 4) + '  ' + f.ts.slice(11)) : '';
+    const countEl = document.getElementById('replayCount');
+    countEl.style.display = 'block';
+    countEl.textContent = (st.idx + 1) + ' / ' + st.frames.length;
+    document.getElementById('replayBar').style.width = (((st.idx + 1) / st.frames.length) * 100).toFixed(1) + '%';
+}
+
+function replayApplySpeed() {
+    const st = replayState;
+    if (!st.playing) return;
+    replayStop();
+    replayStart();
+}
+
+function replayStart() {
+    const st = replayState;
+    const speed = parseInt(document.getElementById('replaySpeed').value, 10) || 2000;
+    st.playing = true;
+    st.timer = setInterval(function () {
+        if (st.idx >= st.frames.length - 1) {
+            replayStop(); // selesai sampai frame terakhir
+            return;
+        }
+        replayShowFrame(st.idx + 1);
+    }, speed);
+    document.getElementById('replayPlayBtn').textContent = '⏸ Jeda';
+}
+
+function replayStop() {
+    const st = replayState;
+    if (st.timer) { clearInterval(st.timer); st.timer = null; }
+    st.playing = false;
+    const btn = document.getElementById('replayPlayBtn');
+    if (btn) btn.textContent = '▶ Putar';
+}
+
+function replayToggle() {
+    const st = replayState;
+    if (st.frames.length === 0) return;
+    if (st.playing) {
+        replayStop();
+    } else {
+        if (st.idx >= st.frames.length - 1) replayShowFrame(0); // ulang dari awal
+        replayStart();
+    }
+}
+
+function replayStep(dir) {
+    const st = replayState;
+    if (st.frames.length === 0) return;
+    replayStop();
+    replayShowFrame(st.idx + dir);
+}
+
+function closeReplayModal() {
+    replayStop();
+    const modal = document.getElementById('modalReplay');
+    if (modal) modal.classList.remove('show');
+}
 
 function switchMonitorView(mode) {
     currentMonitorView = mode;
@@ -1477,7 +1641,8 @@ window.openBroadcastModal = openBroadcastModal;
             '</div>' +
             '</div>' +
             '<div class="cctv-footer">' +
-            '<button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;" onclick="openLiveCameraModal(' + p.id + ', \'' + safeName + '\', \'' + safeNis + '\', \'' + safeUrl + '\')">🔍 Zoom Cam</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;" onclick="openLiveCameraModal(' + p.id + ', \'' + safeName + '\', \'' + safeNis + '\', \'' + safeUrl + '\')">🔍 Zoom Cam</button> ' +
+            '<button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;" onclick="openReplayModal(' + p.id + ', \'' + safeName + '\')" title="Putar ulang rekaman webcam">⏪ Putar Ulang</button>' +
             '<div style="display:flex;gap:4px;">' +
             '<button type="button" class="btn btn-outline btn-sm" style="font-size:11px;padding:3px 6px;" onclick="openExtraTimeModal(' + p.id + ', \'' + safeName + '\')" title="Tambah waktu">+Waktu</button>' +
             '<button type="button" class="btn btn-outline btn-sm" style="font-size:11px;padding:3px 6px;" onclick="openBroadcastModal(' + p.id + ', \'' + safeName + '\')" title="Kirim pesan">Pesan</button>' +
@@ -1490,6 +1655,7 @@ window.openBroadcastModal = openBroadcastModal;
         const csrf = document.getElementById('examCsrfToken')?.value || '';
         let h = '';
         h += '<button type="button" class="btn btn-outline btn-sm" onclick="openLiveCameraModal(' + p.id + ', \'' + jsesc(p.student_name) + '\', \'' + jsesc(p.nis) + '\', \'' + jsesc(p.webcam_url || '') + '\')" title="Pantau feed kamera live siswa">📷 Kamera</button> ';
+        h += '<button type="button" class="btn btn-outline btn-sm" onclick="openReplayModal(' + p.id + ', \'' + jsesc(p.student_name) + '\')" title="Putar ulang rekaman webcam">⏪ Putar Ulang</button> ';
         h += '<button type="button" class="btn btn-outline btn-sm" onclick="openExtraTimeModal(' + p.id + ', \'' + jsesc(p.student_name) + '\')" title="Tambah waktu kompensasi">+Waktu</button> ';
         h += '<button type="button" class="btn btn-outline btn-sm" onclick="openBroadcastModal(' + p.id + ', \'' + jsesc(p.student_name) + '\')" title="Kirim pesan langsung">Pesan</button> ';
 

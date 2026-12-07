@@ -396,6 +396,32 @@ if ($action === 'upload_webcam') {
         'last_webcam_at'    => date('Y-m-d H:i:s'),
     ], 'id = ? AND tenant_id = ?', [$sessionId, $tenantId]);
 
+    // ── REKAMAN PUTAR ULANG: simpan frame berkala (min. 20 dtk antar-frame) ──
+    // Dipakai fitur "Putar Ulang" di Live Monitor (slideshow + timestamp)
+    // setelah ujian selesai. Batas 540 frame/sesi (~3 jam @20 dtk).
+    $replayDir = $dir . '/sess_' . $sessionId;
+    $lastReplayTs = 0;
+    $replayFiles = glob($replayDir . '/frame_*.jpg') ?: [];
+    if ($replayFiles !== []) {
+        $lastName = max($replayFiles); // frame_YYYYmmdd_HHMMSS.jpg → leksikografis = kronologis
+        if (preg_match('/frame_(\d{8})_(\d{6})\.jpg$/', basename($lastName), $rm)) {
+            $lastReplayTs = strtotime($rm[1] . ' ' . $rm[2]) ?: 0;
+        }
+    }
+    if (time() - $lastReplayTs >= 20) {
+        if (!is_dir($replayDir)) @mkdir($replayDir, 0755, true);
+        $rf = $replayDir . '/frame_' . date('Ymd_His') . '.jpg';
+        if (@file_put_contents($rf, $bin, LOCK_EX) !== false) {
+            $all = glob($replayDir . '/frame_*.jpg') ?: [];
+            if (count($all) > 540) {
+                sort($all);
+                foreach (array_slice($all, 0, count($all) - 540) as $old) {
+                    @unlink($old);
+                }
+            }
+        }
+    }
+
     echo json_encode(['success' => true]);
     exit;
 }
