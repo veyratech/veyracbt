@@ -920,7 +920,11 @@ $monStep('D. layout admin (header + sidebar)');
                                                     📷 Kamera
                                                 </button>
 
-                                                <!-- Tombol Tambah Waktu Kompensasi -->
+                                                                                                <!-- Putar Ulang Rekaman Webcam -->
+                                                <button type="button" class="btn btn-outline btn-sm" onclick="openReplayModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Putar ulang rekaman webcam">
+                                                    ⏪ Putar Ulang
+                                                </button>
+<!-- Tombol Tambah Waktu Kompensasi -->
                                                 <button type="button" class="btn btn-outline btn-sm" onclick="openExtraTimeModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Tambah waktu kompensasi khusus siswa ini">
                                                     +Waktu
                                                 </button>
@@ -1024,6 +1028,7 @@ $monStep('D. layout admin (header + sidebar)');
                                     🔍 Zoom Cam
                                 </button>
                                 <div style="display: flex; gap: 4px;">
+                                    <button type="button" class="btn btn-outline btn-sm" style="font-size:11px;padding:3px 6px;" onclick="openReplayModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Putar ulang rekaman webcam">⏪ Putar Ulang</button>
                                     <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 3px 6px;" onclick="openExtraTimeModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Tambah waktu">+Waktu</button>
                                     <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 3px 6px;" onclick="openBroadcastModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Kirim pesan">Pesan</button>
                                 </div>
