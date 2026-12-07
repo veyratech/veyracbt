@@ -104,6 +104,11 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
         .icon-btn{width:34px;height:34px;border-radius:9px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;text-decoration:none;}
         .icon-btn:hover{background:var(--border);}
         .icon-btn svg{width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2;}
+        /* Dark mode: syncronkan tombol ikon (termasuk toggle bulan/matahari) */
+        html[data-theme="dark"] .icon-btn{background:#141A2B;border-color:#263050;}
+        html[data-theme="dark"] .icon-btn:hover{background:#1B2338;}
+        html[data-theme="dark"] .icon-btn svg{stroke:#CBD5E1;}
+        html[data-theme="dark"] .menu-btn svg{stroke:#CBD5E1;}
         .content-body{flex:1;padding:16px;width:100%;}
         
         /* FLASH */
@@ -226,7 +231,7 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
         <div class="topbar-right">
             <button type="button" class="icon-btn" id="themeToggle" title="Ganti Tema">
                 <svg class="ic-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                <svg class="ic-sun"  viewBox="0 0 24 24" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg class="ic-sun"  viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
             </button>
             <button type="button" class="icon-btn" id="btnFullscreen" title="Layar Penuh">
                 <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
