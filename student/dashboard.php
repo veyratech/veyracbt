@@ -217,6 +217,17 @@ $tenantName = $school['name'] ?? '';
 /* Tipografi: judul seksi = Sora, data/angka = JetBrains Mono */
 .sec-title { font-family:'Sora',sans-serif; }
 .ds-val, .score-val, .streak-count, .subj-nums b { font-family:'JetBrains Mono',monospace; }
+
+/* ── GRID DASHBOARD: kolom utama (ujian) + rail samping (jadwal & gamifikasi) ── */
+.dash-grid { display:grid;grid-template-columns:1.55fr 1fr;gap:22px;align-items:start;margin-bottom:22px; }
+.dash-grid.single { grid-template-columns:1fr; }
+.dg-col-main, .dg-col-side { display:flex;flex-direction:column;gap:20px;min-width:0; }
+.dash-grid .exam-list, .dash-grid .up-list { margin-bottom:0; }
+.dash-grid .gamify-streak-bar, .dash-grid .gamify-row, .dash-grid .gamify-badges-row { margin-bottom:0; }
+.dash-grid .gamify-row { grid-template-columns:1fr; }
+.dash-grid .sec-head { margin-bottom:8px; }
+@media(max-width:980px){ .dash-grid { grid-template-columns:1fr; } }
+@media(max-width:640px){ .dash-grid { gap:16px; } }
 </style>
 
 .dash-stats { display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px; }
@@ -501,62 +512,9 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
     <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" style="vertical-align:-3px;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5C7 4 9 7 12 7s5-3 7.5-3a2.5 2.5 0 0 1 0 5H18"/><path d="M6 9v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/><polyline points="9 12 12 15 16 10"/></svg></div><div class="ds-val" data-count="<?= $bestAvg > 0 ? $bestAvg : 0 ?>" data-decimals="1" style="color:#059669;"><?= $bestAvg > 0 ? '0.0' : '—' ?></div><div class="ds-lbl">Rata-rata</div></div>
 </div>
 
-<!-- GAMIFICATION: Streak + Goal -->
-<?php if ($streakCount > 0 || $practiceToday > 0): ?>
-<div class="gamify-streak-bar" data-rise style="--d:.4s">
-    <div class="streak-flame">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" style="vertical-align:-4px;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.5-2.5 1-3.5.5.5 1 1.5 1.5 2.5z"/></svg>
-    </div>
-    <div class="streak-info">
-        <div class="streak-label">Learning Streak</div>
-        <div class="streak-count"><?= $streakCount ?> Hari Berturut-turut</div>
-        <div class="streak-sub">Terus latihan untuk menjaga api semangatmu!</div>
-    </div>
-</div>
-<?php endif; ?>
-
-<div class="gamify-row" data-rise style="--d:.45s">
-    <div class="gamify-goal-card">
-        <div class="gamify-goal-title"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-1px;margin-right:2px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Target Harian</div>
-        <div class="gamify-progress-track">
-            <div class="gamify-progress-fill<?= $goalPct >= 100 ? ' done' : '' ?>" style="width:<?= $goalPct ?>%"></div>
-        </div>
-        <div class="gamify-goal-text"><?= $practiceToday ?> / <?= $dailyGoal ?> soal hari ini<?= $goalPct >= 100 ? ' — Tercapai!' : '' ?></div>
-    </div>
-    <div class="gamify-goal-card">
-        <div class="gamify-goal-title"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-1px;margin-right:2px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Rekor Pribadi</div>
-        <div style="display:flex;gap:12px;margin-top:4px;">
-            <div style="flex:1;text-align:center;">
-                <div style="font-size:22px;font-weight:900;color:#059669;line-height:1;"><?= $completedCount ?></div>
-                <div style="font-size:10px;color:var(--muted);font-weight:700;margin-top:2px;">UJIAN</div>
-            </div>
-            <div style="flex:1;text-align:center;">
-                <div style="font-size:22px;font-weight:900;color:#0284c7;line-height:1;"><?= $bestAvg > 0 ? number_format($bestAvg,0) : '—' ?></div>
-                <div style="font-size:10px;color:var(--muted);font-weight:700;margin-top:2px;">NILAI TERBAIK</div>
-            </div>
-            <div style="flex:1;text-align:center;">
-                <div style="font-size:22px;font-weight:900;color:#d97706;line-height:1;"><?= $practiceCompleted ?></div>
-                <div style="font-size:10px;color:var(--muted);font-weight:700;margin-top:2px;">LATIHAN</div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- BADGES -->
-<?php if (!empty($badges)): ?>
-<div class="sec-head"><div class="sec-title">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-    Pencapaian</div><span class="sec-badge"><?= count($badges) ?> Terbuka</span></div>
-<div class="gamify-badges-row" data-rise style="--d:.5s">
-    <?php foreach ($badges as $b): ?>
-        <div class="gamify-badge cls-<?= $b['cls'] ?>">
-            <span class="gamify-badge-icon"><?= $b['icon'] ?></span>
-            <span><?= htmlspecialchars($b['label']) ?></span>
-        </div>
-    <?php endforeach; ?>
-</div>
-<?php endif; ?>
-
+<?php $hasSideContent = !empty($upcomingExams) || $streakCount > 0 || $practiceToday > 0 || !empty($badges); ?>
+<div class="dash-grid<?= $hasSideContent ? '' : ' single' ?>">
+<div class="dg-col-main">
 <!-- UJIAN HARI INI -->
 <div class="sec-head" data-rise style="--d:.2s"><div class="sec-title">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -615,6 +573,8 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
         </article>
     <?php endforeach; endif; ?>
 </div>
+</div><!-- /dg-col-main -->
+<div class="dg-col-side">
 
 <!-- JADWAL MENDATANG -->
 <?php if (!empty($upcomingExams)): ?>
@@ -630,6 +590,65 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
     <?php endforeach; ?>
 </div>
 <?php endif; ?>
+
+<!-- GAMIFICATION: Streak + Goal + Badge (kolom samping) -->
+<?php if ($streakCount > 0 || $practiceToday > 0): ?>
+<div class="gamify-streak-bar" data-rise style="--d:.4s">
+    <div class="streak-flame">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" style="vertical-align:-4px;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.5-2.5 1-3.5.5.5 1 1.5 1.5 2.5z"/></svg>
+    </div>
+    <div class="streak-info">
+        <div class="streak-label">Learning Streak</div>
+        <div class="streak-count"><?= $streakCount ?> Hari Berturut-turut</div>
+        <div class="streak-sub">Terus latihan untuk menjaga api semangatmu!</div>
+    </div>
+</div>
+<?php endif; ?>
+
+<div class="gamify-row" data-rise style="--d:.45s">
+    <div class="gamify-goal-card">
+        <div class="gamify-goal-title"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-1px;margin-right:2px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Target Harian</div>
+        <div class="gamify-progress-track">
+            <div class="gamify-progress-fill<?= $goalPct >= 100 ? ' done' : '' ?>" style="width:<?= $goalPct ?>%"></div>
+        </div>
+        <div class="gamify-goal-text"><?= $practiceToday ?> / <?= $dailyGoal ?> soal hari ini<?= $goalPct >= 100 ? ' — Tercapai!' : '' ?></div>
+    </div>
+    <div class="gamify-goal-card">
+        <div class="gamify-goal-title"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-1px;margin-right:2px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Rekor Pribadi</div>
+        <div style="display:flex;gap:12px;margin-top:4px;">
+            <div style="flex:1;text-align:center;">
+                <div style="font-size:22px;font-weight:900;color:#059669;line-height:1;"><?= $completedCount ?></div>
+                <div style="font-size:10px;color:var(--muted);font-weight:700;margin-top:2px;">UJIAN</div>
+            </div>
+            <div style="flex:1;text-align:center;">
+                <div style="font-size:22px;font-weight:900;color:#0284c7;line-height:1;"><?= $bestAvg > 0 ? number_format($bestAvg,0) : '—' ?></div>
+                <div style="font-size:10px;color:var(--muted);font-weight:700;margin-top:2px;">NILAI TERBAIK</div>
+            </div>
+            <div style="flex:1;text-align:center;">
+                <div style="font-size:22px;font-weight:900;color:#d97706;line-height:1;"><?= $practiceCompleted ?></div>
+                <div style="font-size:10px;color:var(--muted);font-weight:700;margin-top:2px;">LATIHAN</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BADGES -->
+<?php if (!empty($badges)): ?>
+<div class="sec-head"><div class="sec-title">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    Pencapaian</div><span class="sec-badge"><?= count($badges) ?> Terbuka</span></div>
+<div class="gamify-badges-row" data-rise style="--d:.5s">
+    <?php foreach ($badges as $b): ?>
+        <div class="gamify-badge cls-<?= $b['cls'] ?>">
+            <span class="gamify-badge-icon"><?= $b['icon'] ?></span>
+            <span><?= htmlspecialchars($b['label']) ?></span>
+        </div>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
+
+</div><!-- /dg-col-side -->
+</div><!-- /dash-grid -->
 
 <?php if (!empty($scoreHistory)): ?>
 <!-- PERFORMANSI: grafik nilai + ringkasan per mata pelajaran -->
