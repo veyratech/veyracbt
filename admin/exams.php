@@ -6,6 +6,22 @@
 $pageTitle = "Jadwal Ujian";
 require_once __DIR__ . '/_bootstrap.php';
 
+// ── AUTO MIGRATION: dukungan ujian susulan ─────────────────────────────────
+// parent_exam_id  : menandai ujian klon (susulan) dari ujian utama
+// merged_to_session_id : penanda sesi susulan yang nilainya sudah digabung
+try {
+    if (!Database::fetch("SHOW COLUMNS FROM exams LIKE 'parent_exam_id'")) {
+        Database::query("ALTER TABLE exams
+                         ADD COLUMN parent_exam_id INT NULL,
+                         ADD KEY idx_exams_parent (parent_exam_id)");
+    }
+    if (!Database::fetch("SHOW COLUMNS FROM exam_sessions LIKE 'merged_to_session_id'")) {
+        Database::query("ALTER TABLE exam_sessions ADD COLUMN merged_to_session_id INT NULL");
+    }
+} catch (Throwable $e) {
+    error_log('[exams-migration] ' . $e->getMessage());
+}
+
 // Handle POST actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Helper::verifyCsrf();
@@ -96,6 +112,114 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (int)($_POST['id'] ?? 0);
         Database::delete('exams', 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
         Helper::setFlash('success', 'Jadwal ujian berhasil dihapus.');
+        Helper::redirect('admin/exams.php');
+
+    } elseif ($action === 'make_susulan') {
+        $id = (int)($_POST['id'] ?? 0);
+        $orig = Database::fetch("SELECT * FROM exams WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
+        if (!$orig) {
+            Helper::setFlash('danger', 'Ujian tidak ditemukan.');
+            Helper::redirect('admin/exams.php');
+        }
+        if ((int)($orig['parent_exam_id'] ?? 0) > 0) {
+            Helper::setFlash('warning', 'Ujian ini sendiri adalah susulan — tidak bisa membuat susulan dari susulan.');
+            Helper::redirect('admin/exams.php');
+        }
+        $startTime = date('Y-m-d H:i:s', strtotime($_POST['start_time'] ?? '+1 hour'));
+        $duration  = max(5, (int)$orig['duration_minutes']);
+        $endTime   = date('Y-m-d H:i:s', strtotime($startTime) + $duration * 60);
+        $token     = 'SUS-' . strtoupper(Helper::generateToken(4));
+
+        Database::insert('exams', [
+            'tenant_id'                => $tenantId,
+            'parent_exam_id'           => $id,
+            'bank_id'                  => $orig['bank_id'],
+            'class_id'                 => $orig['class_id'],
+            'title'                    => $orig['title'] . ' (SUSULAN)',
+            'duration_minutes'         => $duration,
+            'token'                    => $token,
+            'start_time'               => $startTime,
+            'end_time'                 => $endTime,
+            'randomize_questions'      => (int)($orig['randomize_questions'] ?? 0),
+            'show_score_immediately'   => 0,
+            'max_violations'           => (int)($orig['max_violations'] ?? 3),
+            'question_count'           => $orig['question_count'] ?? null,
+            'is_active'               => 1,
+        ]);
+        Helper::setFlash('success',
+            "Ujian susulan dibuat: \"{$orig['title']} (SUSULAN)\" — {$startTime} s/d {$endTime} ({$duration} mnt), token [{$token}]. " .
+            'Bagikan token hanya ke siswa terkait. Setelah mereka selesai, klik tombol "Gabung Nilai" pada baris susulan.');
+        Helper::redirect('admin/exams.php');
+
+    } elseif ($action === 'merge_susulan') {
+        $id = (int)($_POST['id'] ?? 0);
+        $sus = Database::fetch("SELECT * FROM exams WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
+        if (!$sus || (int)($sus['parent_exam_id'] ?? 0) <= 0) {
+            Helper::setFlash('danger', 'Ujian ini bukan ujian susulan.');
+            Helper::redirect('admin/exams.php');
+        }
+        $parentId = (int)$sus['parent_exam_id'];
+        $merged = 0;
+        try {
+            // Sesi susulan: sudah SELESAI dan belum pernah digabung
+            $susSessions = Database::fetchAll(
+                "SELECT es.id, es.student_id, es.score, es.start_time, es.finish_time
+                 FROM exam_sessions es
+                 WHERE es.exam_id = ? AND es.status = 'completed' AND es.merged_to_session_id IS NULL",
+                [$id]
+            );
+            foreach ($susSessions as $ss) {
+                // Cari sesi aslinya (biasanya berstatus 'blocked')
+                $origSess = Database::fetch(
+                    "SELECT id FROM exam_sessions
+                     WHERE exam_id = ? AND student_id = ? AND status <> 'completed'
+                     ORDER BY id DESC LIMIT 1",
+                    [$parentId, $ss['student_id']]
+                );
+                if ($origSess) {
+                    Database::update('exam_sessions', [
+                        'status'      => 'completed',
+                        'score'       => $ss['score'],
+                        'finish_time' => date('Y-m-d H:i:s'),
+                    ], 'id = ?', [$origSess['id']]);
+                    $origSessId = (int)$origSess['id'];
+                } else {
+                    // Tidak punya sesi asli → buat sesi "selesai" di ujian utama
+                    Database::insert('exam_sessions', [
+                        'tenant_id'    => $tenantId,
+                        'exam_id'      => $parentId,
+                        'student_id'   => $ss['student_id'],
+                        'status'       => 'completed',
+                        'score'        => $ss['score'],
+                        'start_time'   => $ss['start_time'],
+                        'end_time'     => $ss['finish_time'],
+                        'finish_time'  => date('Y-m-d H:i:s'),
+                    ]);
+                    $origSessId = (int)Database::fetchColumn("SELECT LAST_INSERT_ID()");
+                }
+
+                Database::update('exam_sessions', ['merged_to_session_id' => $origSessId], 'id = ?', [$ss['id']]);
+
+                $stName = Database::fetchColumn("SELECT name FROM students WHERE id = ?", [$ss['student_id']]) ?: 'Siswa';
+                if (Database::tableExists('activity_logs')) {
+                    Database::insert('activity_logs', [
+                        'tenant_id'  => $tenantId,
+                        'session_id' => $origSessId,
+                        'event_type' => 'susulan_merge',
+                        'message'    => "Nilai susulan digabungkan: {$stName} — nilai " . number_format((float)$ss['score'], 1) . " (dari sesi susulan #{$ss['id']})",
+                        'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
+                    ]);
+                }
+                $merged++;
+            }
+            Helper::setFlash($merged > 0 ? 'success' : 'info',
+                $merged > 0
+                    ? "{$merged} nilai susulan berhasil digabungkan ke ujian utama. Sesi yang tadinya blocked kini tercatat SELESAI dengan nilai susulan."
+                    : 'Tidak ada nilai susulan yang belum digabungkan.');
+        } catch (Throwable $e) {
+            error_log('[merge-susulan] ' . $e->getMessage());
+            Helper::setFlash('danger', 'Gagal menggabungkan nilai: ' . $e->getMessage());
+        }
         Helper::redirect('admin/exams.php');
 
     } elseif ($action === 'clear_all') {
@@ -281,7 +405,12 @@ require_once __DIR__ . '/header.php';
                             <tr>
                                 <td style="font-weight: 700; color: #64748b;"><?= $pg['offset'] + $idx + 1 ?></td>
                                 <td>
-                                    <div style="font-weight: 700; color: #0f172a;"><?= htmlspecialchars($ex['title']) ?></div>
+                                    <div style="font-weight: 700; color: #0f172a;">
+                                        <?php if ((int)($ex['parent_exam_id'] ?? 0) > 0): ?>
+                                            <span class="badge badge-primary" title="Susulan dari ujian #<?= (int)$ex['parent_exam_id'] ?>" style="margin-right: 6px; vertical-align: 1px;">SUSULAN</span>
+                                        <?php endif; ?>
+                                        <?= htmlspecialchars($ex['title']) ?>
+                                    </div>
                                     <div style="font-size: 11.5px; color: #64748b; margin-top: 3px;">
                                         <?= date('d M Y, H:i', $startTs) ?> &ndash; <?= date('d M Y, H:i', $endTs) ?>
                                     </div>
@@ -348,6 +477,42 @@ require_once __DIR__ . '/header.php';
                                             <input type="hidden" name="id" value="<?= $ex['id'] ?>">
                                             <button type="submit" class="btn btn-danger btn-sm" title="Hapus Jadwal">&times;</button>
                                         </form>
+
+                                        <?php if ((int)($ex['parent_exam_id'] ?? 0) > 0): ?>
+                                            <?php
+                                            $pendingMerge = (int)Database::fetchColumn(
+                                                "SELECT COUNT(*) FROM exam_sessions
+                                                 WHERE exam_id = ? AND status = 'completed' AND merged_to_session_id IS NULL",
+                                                [$ex['id']]
+                                            );
+                                            ?>
+                                            <div style="margin-top: 5px;">
+                                                <form method="POST" style="display: inline; margin: 0;"
+                                                    onsubmit="return confirm('Gabungkan <?= $pendingMerge ?> nilai susulan ini ke ujian UTAMA? Sesi utama yang tadinya blocked akan tercatat SELESAI dengan nilai susulan.')">
+                                                    <?= Helper::csrfField() ?>
+                                                    <input type="hidden" name="action" value="merge_susulan">
+                                                    <input type="hidden" name="id" value="<?= $ex['id'] ?>">
+                                                    <button type="submit" class="btn btn-success btn-sm" <?= $pendingMerge === 0 ? 'disabled style="opacity:.5;cursor:not-allowed;"' : '' ?>
+                                                        title="<?= $pendingMerge === 0 ? 'Belum ada nilai susulan yang selesai' : 'Gabungkan ' . $pendingMerge . ' nilai ke ujian utama' ?>">
+                                                        ⇧ Gabung Nilai (<?= $pendingMerge ?>)
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        <?php else: ?>
+                                            <div style="margin-top: 5px;">
+                                                <form method="POST" style="display: inline-flex; align-items: center; gap: 5px; margin: 0;"
+                                                    onsubmit="return confirm('Buat ujian SUSULAN (bank soal & aturan sama, token baru, durasi sama) untuk &quot;<?= htmlspecialchars(addslashes($ex['title'])) ?>&quot;?')">
+                                                    <?= Helper::csrfField() ?>
+                                                    <input type="hidden" name="action" value="make_susulan">
+                                                    <input type="hidden" name="id" value="<?= $ex['id'] ?>">
+                                                    <input type="datetime-local" name="start_time" value="<?= date('Y-m-d\TH:i', strtotime('+1 hour')) ?>"
+                                                        style="font-size: 11px; padding: 3px 6px; border: 1px solid var(--border, #e2e8f0); border-radius: 6px; color: var(--text, #0f172a); background: #fff;"
+                                                        title="Waktu mulai susulan">
+                                                    <button type="submit" class="btn btn-outline btn-sm" style="font-size: 11px;"
+                                                        title="Buat ujian susulan untuk siswa yang belum/terblokir di ujian ini">⧉ Susulan</button>
+                                                </form>
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
                                 </td>
                             </tr>
