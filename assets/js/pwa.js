@@ -5,32 +5,115 @@
 (function () {
     'use strict';
 
-    // ── SW DISABLED — pages must always be fresh (no cache) ────────────
-    // Service worker registration removed to prevent cached responses on refresh.
-    // Browser will still respect manifest scope for PWA install prompt.
-    /*
+    // ── SERVICE WORKER ──────────────────────────────────────────────────
+    // sw.js hanya intercept URL berisi '/cbtonline/' → di LIVE (path root)
+    // ini sama dengan PURE NETWORK PASS-THROUGH: data ujian selalu fresh.
+    // Registrasi dibutuhkan agar browser menampilkan prompt install aplikasi.
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register('/cbtonline/sw.js', { scope: '/cbtonline/student/' })
-                .then(function (reg) {
-                    console.log('[PWA] Service Worker terdaftar → scope:', reg.scope);
-                    updateSwStatus(reg);
-                })
-                .catch(function (err) {
-                    console.warn('[PWA] Registrasi SW gagal:', err);
-                });
+            navigator.serviceWorker.register('../sw.js', { scope: '../' })
+                .catch(function () { /* SW gagal — halaman tetap normal */ });
         });
     }
-    */
-    // Also block ANY existing SW from re-registering on this page — DISABLED to prevent interference
-    /*
-    if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
-        navigator.serviceWorker.ready.then(function(reg) { reg.unregister(); });
-    }
-    */
 
-    // ── Install Prompt (disabled — conflict with desktop display) ─────
-    // Removed: beforeinstallprompt handler was causing console warnings
+    // ── CTA INSTALL APLIKASI ────────────────────────────────────────────
+    // Android/Windows/desktop: beforeinstallprompt → tombol install native.
+    // iPhone/iPad: tidak ada event → tampilkan panduan "Add to Home Screen".
+    var pwaDeferred = null;
+    var pwaIsIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    var pwaDismissed = false;
+    try { pwaDismissed = sessionStorage.getItem('cbt_pwa_dismissed') === '1'; } catch (e) {}
+
+    function pwaBuildCard() {
+        if (document.getElementById('pwaInstallCard')) return;
+        var card = document.createElement('div');
+        card.id = 'pwaInstallCard';
+        card.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99998;' +
+            'background:#fff;border:1px solid #E7EAF3;border-radius:14px;box-shadow:0 10px 30px rgba(16,24,40,.18);' +
+            'padding:12px 14px;display:flex;align-items:center;gap:12px;max-width:94vw;flex-wrap:wrap;' +
+            'font-family:Inter,system-ui,sans-serif;';
+
+        var ico = document.createElement('img');
+        ico.src = '../pwa/icon-512.png';
+        ico.alt = '';
+        ico.style.cssText = 'width:42px;height:42px;border-radius:10px;object-fit:cover;';
+
+        var txt = document.createElement('div');
+        txt.style.cssText = 'min-width:0;flex:1;';
+        txt.innerHTML = '<div style="font-size:13px;font-weight:800;color:#111827;">Install Aplikasi CBT</div>' +
+            '<div style="font-size:11px;color:#6B7280;margin-top:2px;">' +
+            (pwaIsIOS
+                ? 'Buka lewat menu Share, pilih "Tambah ke Home Screen" — ujian jadi seperti aplikasi.'
+                : 'Jalankan ujian langsung dari home screen / desktop, seperti aplikasi asli.') +
+            '</div>';
+
+        var actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;gap:8px;align-items:center;flex-shrink:0;';
+
+        var btnMain = document.createElement('button');
+        btnMain.type = 'button';
+        btnMain.textContent = pwaIsIOS ? 'Lihat Cara Install' : 'Install Aplikasi';
+        btnMain.style.cssText = 'padding:8px 16px;border:none;border-radius:10px;background:#4F46E5;color:#fff;' +
+            'font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,.25);';
+
+        var btnX = document.createElement('button');
+        btnX.type = 'button';
+        btnX.textContent = '\u00D7';
+        btnX.style.cssText = 'width:30px;height:30px;border:1px solid #E7EAF3;border-radius:9px;background:#F5F6FA;' +
+            'color:#6B7280;font-size:15px;cursor:pointer;';
+
+        var guide = document.createElement('div');
+        guide.style.cssText = 'display:none;width:100%;font-size:11.5px;color:#374151;line-height:1.7;padding:8px 10px;' +
+            'background:#F5F7FF;border:1px solid #C7D2FE;border-radius:10px;';
+        guide.innerHTML = '<b style="color:#4F46E5;">Install di iPhone / iPad:</b><br>' +
+            '1. Buka situs ini di <b>Safari</b><br>' +
+            '2. Ketuk tombol <b>Share</b> (kotak dengan panah ke atas) di bagian bawah<br>' +
+            '3. Gulir ke bawah, pilih <b>"Tambah ke Home Screen"</b><br>' +
+            '4. Ketuk <b>Install</b> — aplikasi CBT muncul di home screen 📲';
+
+        function doInstall() {
+            if (pwaIsIOS) {
+                guide.style.display = guide.style.display === 'none' ? 'block' : 'none';
+                return;
+            }
+            if (pwaDeferred) {
+                pwaDeferred.prompt();
+                pwaDeferred.userChoice.then(function (res) {
+                    if (res && res.outcome === 'accepted') {
+                        card.remove();
+                    }
+                }).catch(function () {});
+            } else {
+                guide.style.display = 'block';
+                guide.innerHTML = '<b style="color:#4F46E5;">Kalau tombol install tidak muncul:</b><br>' +
+                    'Aplikasi mungkin sudah terpasang — cari ikon CBT di home screen, ' +
+                    'atau gunakan menu browser: <b>\u22EE \u2192 "Install CBT Online" / "Pasang aplikasi"</b>.';
+            }
+        }
+        btnMain.addEventListener('click', doInstall);
+        btnX.addEventListener('click', function () {
+            try { sessionStorage.setItem('cbt_pwa_dismissed', '1'); } catch (e) {}
+            card.remove();
+        });
+
+        actions.appendChild(btnMain);
+        actions.appendChild(btnX);
+        card.appendChild(ico);
+        card.appendChild(txt);
+        card.appendChild(actions);
+        card.appendChild(guide);
+        document.body.appendChild(card);
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        pwaDeferred = e;
+        if (!pwaDismissed) pwaBuildCard();
+    });
+    // iOS: tidak ada beforeinstallprompt → tampilkan kartu dengan panduan
+    if (pwaIsIOS && !pwaDismissed) {
+        setTimeout(pwaBuildCard, 3500);
+    }
 
     // ── Push notification permission (untuk pengumuman guru) ─────
     function requestNotifPermission() {

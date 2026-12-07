@@ -48,7 +48,14 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
     <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="theme-color" content="#0b63e5">
+    <meta name="theme-color" content="#4F46E5">
+    <!-- PWA: installable (Android/Windows/iOS) — path relatif valid di lokal & live -->
+    <link rel="manifest" href="../pwa/manifest.php">
+    <link rel="apple-touch-icon" href="../logo.php">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="CBT">
     <title><?= $title ?> | CBT Online</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
