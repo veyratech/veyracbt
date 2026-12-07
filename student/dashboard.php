@@ -159,19 +159,65 @@ $classInfo = $student['class_name'] ?? 'Umum';
 $tenantName = $school['name'] ?? '';
 ?>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+
 <style>
+/* ── CONTROL DECK HERO ─────────────────────────────────
+   Panel kokpit gelap: greeting + pill (kiri), widget
+   goal-ring / ujian berikutnya / nilai terbaru (kanan). */
 .dash-hero {
-    background: linear-gradient(135deg, #0b63e5 0%, #0ea5e9 60%, #0369a1 100%);
-    border-radius: 18px; margin-bottom: 20px; padding: 22px; color: #fff;
-    position: relative; overflow: hidden; box-shadow: 0 6px 20px rgba(11,99,229,.2);
+    background:#0B1220;border-radius:20px;margin-bottom:20px;padding:22px;color:#F8FAFC;
+    position:relative;overflow:hidden;box-shadow:0 14px 34px rgba(2,6,23,.35);
+    display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
 }
-.dash-hero::before { content:'';position:absolute;top:-35px;right:-35px;width:140px;height:140px;background:rgba(255,255,255,.08);border-radius:50%; }
-.dh-greeting { font-size:13px;opacity:.75;font-weight:600;letter-spacing:.5px; }
-.dh-name { font-size:21px;font-weight:900;margin:3px 0 10px;text-shadow:0 2px 12px rgba(0,0,0,.15); }
+.dash-hero::before { content:'';position:absolute;inset:0;pointer-events:none;
+    background:
+        radial-gradient(420px 220px at 88% -12%, rgba(34,211,238,.16), transparent 65%),
+        radial-gradient(320px 200px at -6% 112%, rgba(37,99,235,.25), transparent 60%);
+}
+.dash-hero::after { content:'';position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(148,163,184,.16) 1px, transparent 1px);
+    background-size:18px 18px;
+    -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.65), transparent 85%);
+    mask-image:linear-gradient(180deg, rgba(0,0,0,.65), transparent 85%);
+}
+.hero-l { position:relative; z-index:1; min-width:0; }
+.hero-r { position:relative; z-index:1; display:flex;gap:12px;flex-wrap:wrap; }
+.dh-greeting { font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#7DD3FC;display:flex;align-items:center;gap:6px; }
+.dh-name { font-family:'Sora',sans-serif;font-size:24px;font-weight:800;margin:6px 0 12px;letter-spacing:-.3px; }
 .dh-meta { display:flex;gap:7px;flex-wrap:wrap; }
-.dh-pill { background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700;backdrop-filter:blur(4px); }
+.dh-pill { background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.28);border-radius:999px;padding:3px 11px;font-size:10.5px;font-weight:700;color:#CBD5E1;backdrop-filter:blur(4px); }
 .dh-dot { display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;margin-right:3px;animation:pulse 1.5s infinite; }
 @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+.hk-card { min-width:148px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.18);border-radius:14px;padding:12px 14px;backdrop-filter:blur(6px); }
+.hk-lbl { font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#94A3B8;margin-bottom:7px;display:flex;align-items:center;gap:5px; }
+.hk-val { font-family:'JetBrains Mono',monospace;font-size:21px;font-weight:800;color:#F8FAFC;line-height:1; }
+.hk-sub { font-size:10.5px;color:#94A3B8;margin-top:5px;font-weight:600; }
+.hk-card.accent { border-color:rgba(34,211,238,.35);box-shadow:0 0 0 1px rgba(34,211,238,.12), 0 8px 22px rgba(34,211,238,.10); }
+/* Goal ring */
+.ring-wrap { display:flex;align-items:center;gap:11px; }
+.ring { transform:rotate(0); flex-shrink:0; }
+.ring-bg { stroke:rgba(148,163,184,.18); }
+.ring-fg { stroke:url(#ringGrad);transition:stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1); }
+.ring-num { font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:800;fill:#F8FAFC;text-anchor:middle; }
+/* Reveal stagger */
+[data-rise] { opacity:0;transform:translateY(10px);animation:rise .55s cubic-bezier(.22,1,.36,1) forwards;animation-delay:var(--d,0s); }
+@keyframes rise { to{opacity:1;transform:none} }
+@media (prefers-reduced-motion: reduce) {
+    [data-rise]{ opacity:1;transform:none;animation:none; }
+    .dh-dot{ animation:none; }
+}
+@media (max-width:640px){
+    .dash-hero { padding:18px; }
+    .hero-r { width:100%; }
+    .hk-card { flex:1 1 140px; min-width:0; }
+}
+/* Tipografi: judul seksi = Sora, data/angka = JetBrains Mono */
+.sec-title { font-family:'Sora',sans-serif; }
+.ds-val, .score-val, .streak-count, .subj-nums b { font-family:'JetBrains Mono',monospace; }
+</style>
 
 .dash-stats { display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px; }
 .ds-card { background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center;transition:transform .15s; }
@@ -207,21 +253,22 @@ $tenantName = $school['name'] ?? '';
 .sec-badge { font-size:10px;font-weight:700;background:#eff6ff;color:#0284c7;padding:2px 8px;border-radius:999px; }
 
 .live-card {
-    background:linear-gradient(135deg,#0ea5e9,#0284c7);border-radius:16px;
-    padding:18px;color:#fff;margin-bottom:18px;position:relative;overflow:hidden;
-    box-shadow:0 5px 18px rgba(14,165,233,.25);
+    background:linear-gradient(135deg,#111C33 0%,#0B1220 70%);border:1px solid rgba(34,211,238,.28);
+    border-radius:16px;padding:18px;color:#F8FAFC;margin-bottom:18px;position:relative;overflow:hidden;
+    box-shadow:0 10px 30px rgba(2,6,23,.4), 0 0 24px rgba(34,211,238,.10);
 }
-.live-card::before { content:'';position:absolute;top:-18px;right:-18px;width:70px;height:70px;background:rgba(255,255,255,.1);border-radius:50%; }
+.live-card::before { content:'';position:absolute;top:-18px;right:-18px;width:90px;height:90px;border-radius:50%;
+    background:radial-gradient(circle, rgba(34,211,238,.20), transparent 70%); }
 .lc-header { display:flex;align-items:center;gap:7px;margin-bottom:12px; }
 .lc-badge { background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;display:flex;align-items:center;gap:4px; }
 .lc-dot { width:5px;height:5px;border-radius:50%;background:#4ade80;animation:pulse 1s infinite; }
 .lc-body { display:flex;align-items:center;gap:14px;flex-wrap:wrap; }
 .lc-info { flex:1;min-width:0; }
-.lc-title { font-size:15px;font-weight:800;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
-.lc-subj  { font-size:11px;opacity:.8; }
+.lc-title { font-family:'Sora',sans-serif;font-size:15px;font-weight:700;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.lc-subj  { font-size:11px;color:#94A3B8; }
 .lc-timer { text-align:center; }
-.lc-tl { font-size:9px;opacity:.7;font-weight:600;text-transform:uppercase; }
-.lc-time { font-family:'Courier New',monospace;font-size:28px;font-weight:900;letter-spacing:2px;line-height:1; }
+.lc-tl { font-size:9px;color:#64748B;font-weight:700;letter-spacing:.1em;text-transform:uppercase; }
+.lc-time { font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:800;letter-spacing:1px;line-height:1;color:#22D3EE;text-shadow:0 0 18px rgba(34,211,238,.45); }
 .lc-btn { background:#fff;color:#0284c7;padding:9px 18px;border-radius:11px;font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 3px 10px rgba(0,0,0,.15);transition:transform .15s;white-space:nowrap; }
 .lc-btn:hover { transform:translateY(-1px); }
 
@@ -356,20 +403,68 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
 @media(max-width:640px){ .gamify-row { grid-template-columns: 1fr; } }
 </style>
 
-<!-- HERO -->
-<div class="dash-hero">
-    <div class="dh-greeting"><?= $greeting ?>,</div>
-    <div class="dh-name"><?= htmlspecialchars($student['name'] ?? '-') ?></div>
-    <div class="dh-meta">
-        <span class="dh-pill"><span class="dh-dot"></span>Online</span>
-        <span class="dh-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px;margin-right:3px;"><path d="M3 21h18M3 7V4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3M5 7v14m14-14v14"/><path d="M9 21V11h6v10"/></svg><?= htmlspecialchars($tenantName) ?></span>
-        <span class="dh-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px;margin-right:3px;"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Kelas: <?= htmlspecialchars($classInfo) ?></span>
+<?php $lastScoreRow = $scoreHistory ? $scoreHistory[count($scoreHistory) - 1] : null; ?>
+
+<!-- CONTROL DECK -->
+<div class="dash-hero" data-rise style="--d:0s">
+    <div class="hero-l">
+        <div class="dh-greeting"><span class="dh-dot"></span><?= $greeting ?> &middot; <?= date('d F Y') ?></div>
+        <div class="dh-name"><?= htmlspecialchars($student['name'] ?? '-') ?></div>
+        <div class="dh-meta">
+            <span class="dh-pill"><span class="dh-dot"></span>Online</span>
+            <span class="dh-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px;margin-right:3px;"><path d="M3 21h18M3 7V4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3M5 7v14m14-14v14"/><path d="M9 21V11h6v10"/></svg><?= htmlspecialchars($tenantName) ?></span>
+            <span class="dh-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px;margin-right:3px;"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Kelas <?= htmlspecialchars($classInfo) ?></span>
+        </div>
+    </div>
+    <div class="hero-r">
+        <!-- Goal harian (ring) -->
+        <div class="hk-card">
+            <div class="hk-lbl">Goal Harian &middot; <?= $practiceToday ?>/<?= $dailyGoal ?> soal</div>
+            <div class="ring-wrap">
+                <svg class="ring" width="58" height="58" viewBox="0 0 58 58" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#22D3EE"/>
+                            <stop offset="100%" stop-color="#0284C7"/>
+                        </linearGradient>
+                    </defs>
+                    <circle class="ring-bg" cx="29" cy="29" r="24" fill="none" stroke-width="6"></circle>
+                    <circle id="goalRingFg" class="ring-fg" cx="29" cy="29" r="24" fill="none" stroke-width="6" stroke-linecap="round"
+                        stroke-dasharray="150.8" stroke-dashoffset="150.8" transform="rotate(-90 29 29)"
+                        data-target="<?= round(150.8 * (1 - $goalPct / 100), 1) ?>"></circle>
+                    <text class="ring-num" x="29" y="33"><?= $goalPct ?>%</text>
+                </svg>
+                <div class="hk-sub"><?= $goalPct >= 100 ? 'Tercapai — mantap!' : 'Lanjutkan! ' . ($dailyGoal - $practiceToday) . ' soal lagi' ?></div>
+            </div>
+        </div>
+        <!-- Ujian berikutnya / belum ada jadwal -->
+        <?php if (!empty($upcomingExams)): $nextEx = $upcomingExams[0]; $nextTs = strtotime($nextEx['start_time']); ?>
+            <div class="hk-card accent">
+                <div class="hk-lbl"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2.5" style="vertical-align:-1px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Ujian Berikutnya</div>
+                <div class="hk-val" id="nextExamCount" data-target="<?= $nextTs ?>">--:--:--</div>
+                <div class="hk-sub"><?= htmlspecialchars(mb_strimwidth($nextEx['title'], 0, 28, '…')) ?><br><?= date('d M H:i', $nextTs) ?> &middot; <?= (int)$nextEx['duration_minutes'] ?> menit</div>
+            </div>
+        <?php else: ?>
+            <div class="hk-card">
+                <div class="hk-lbl">Jadwal</div>
+                <div class="hk-val" style="font-size:13px;color:#94A3B8;">Belum ada jadwal</div>
+                <a href="practice.php?cbt_n=<?= time() ?>" style="font-size:11px;color:#22D3EE;font-weight:700;text-decoration:none;display:inline-block;margin-top:4px;">Pemanasan latihan &rarr;</a>
+            </div>
+        <?php endif; ?>
+        <!-- Nilai terbaru -->
+        <div class="hk-card">
+            <div class="hk-lbl">Nilai Terbaru</div>
+            <div class="hk-val" style="color:<?= $lastScoreRow ? ((float)$lastScoreRow['score'] >= 75 ? '#34D399' : ((float)$lastScoreRow['score'] >= 60 ? '#FBBF24' : '#F87171')) : '#94A3B8'; ?>">
+                <?= $lastScoreRow ? number_format((float)$lastScoreRow['score'], 1) : '—' ?>
+            </div>
+            <div class="hk-sub"><?= $lastScoreRow ? htmlspecialchars(mb_strimwidth($lastScoreRow['title'], 0, 26, '…')) : 'Belum ada nilai' ?></div>
+        </div>
     </div>
 </div>
 
 <!-- LIVE COUNTDOWN -->
 <?php if ($inProgress > 0): ?>
-<div class="live-card" id="liveCard">
+<div class="live-card" id="liveCard" data-rise style="--d:.05s">
     <div class="lc-header">
         <span class="lc-badge"><span class="lc-dot"></span>SEDANG BERLANGSUNG</span>
     </div>
@@ -396,13 +491,19 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
 <?php endif; ?>
 
 <!-- STATS -->
-<div class="sec-head"><div class="sec-title">
+<div class="sec-head" data-rise style="--d:.1s"><div class="sec-title">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
     Statistik Nilai</div></div>
+<div class="dash-stats" data-rise style="--d:.15s">
+    <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" style="vertical-align:-3px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div class="ds-val" data-count="<?= count($exams) ?>">0</div><div class="ds-lbl">Ujian Aktif</div></div>
+    <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" style="vertical-align:-3px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="ds-val" data-count="<?= $completedCount ?>">0</div><div class="ds-lbl">Selesai</div></div>
+    <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" style="vertical-align:-3px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div class="ds-val" data-count="<?= count($upcomingExams) ?>">0</div><div class="ds-lbl">Akan Datang</div></div>
+    <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" style="vertical-align:-3px;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5C7 4 9 7 12 7s5-3 7.5-3a2.5 2.5 0 0 1 0 5H18"/><path d="M6 9v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/><polyline points="9 12 12 15 16 10"/></svg></div><div class="ds-val" data-count="<?= $bestAvg > 0 ? $bestAvg : 0 ?>" data-decimals="1" style="color:#059669;"><?= $bestAvg > 0 ? '0.0' : '—' ?></div><div class="ds-lbl">Rata-rata</div></div>
+</div>
 
 <!-- GAMIFICATION: Streak + Goal -->
 <?php if ($streakCount > 0 || $practiceToday > 0): ?>
-<div class="gamify-streak-bar">
+<div class="gamify-streak-bar" data-rise style="--d:.4s">
     <div class="streak-flame">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" style="vertical-align:-4px;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.5-2.5 1-3.5.5.5 1 1.5 1.5 2.5z"/></svg>
     </div>
@@ -414,7 +515,7 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
 </div>
 <?php endif; ?>
 
-<div class="gamify-row">
+<div class="gamify-row" data-rise style="--d:.45s">
     <div class="gamify-goal-card">
         <div class="gamify-goal-title"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-1px;margin-right:2px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Target Harian</div>
         <div class="gamify-progress-track">
@@ -446,7 +547,7 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
 <div class="sec-head"><div class="sec-title">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
     Pencapaian</div><span class="sec-badge"><?= count($badges) ?> Terbuka</span></div>
-<div class="gamify-badges-row">
+<div class="gamify-badges-row" data-rise style="--d:.5s">
     <?php foreach ($badges as $b): ?>
         <div class="gamify-badge cls-<?= $b['cls'] ?>">
             <span class="gamify-badge-icon"><?= $b['icon'] ?></span>
@@ -456,22 +557,11 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
 </div>
 <?php endif; ?>
 
-<!-- STATS -->
-<div class="sec-head"><div class="sec-title">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-    Statistik Nilai</div></div>
-<div class="dash-stats">
-    <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" style="vertical-align:-3px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div class="ds-val"><?= count($exams) ?></div><div class="ds-lbl">Ujian Aktif</div></div>
-    <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" style="vertical-align:-3px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="ds-val"><?= $completedCount ?></div><div class="ds-lbl">Selesai</div></div>
-    <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" style="vertical-align:-3px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div class="ds-val"><?= count($upcomingExams) ?></div><div class="ds-lbl">Akan Datang</div></div>
-    <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" style="vertical-align:-3px;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5C7 4 9 7 12 7s5-3 7.5-3a2.5 2.5 0 0 1 0 5H18"/><path d="M6 9v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/><polyline points="9 12 12 15 16 10"/></svg></div><div class="ds-val" style="color:#059669;"><?= $bestAvg > 0 ? number_format($bestAvg, 1) : '—' ?></div><div class="ds-lbl">Rata-rata</div></div>
-</div>
-
 <!-- UJIAN HARI INI -->
-<div class="sec-head"><div class="sec-title">
+<div class="sec-head" data-rise style="--d:.2s"><div class="sec-title">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
     Ujian Hari Ini</div><span class="sec-badge"><?= count($exams) ?> Tersedia</span></div>
-<div class="exam-list">
+<div class="exam-list" data-rise style="--d:.25s">
     <?php if (empty($exams)): ?>
         <div class="empty-state">
             <div class="es-icon">
@@ -528,10 +618,10 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
 
 <!-- JADWAL MENDATANG -->
 <?php if (!empty($upcomingExams)): ?>
-<div class="sec-head"><div class="sec-title">
+<div class="sec-head" data-rise style="--d:.3s"><div class="sec-title">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
     Jadwal Mendatang</div><span class="sec-badge"><?= count($upcomingExams) ?></span></div>
-<div class="up-list">
+<div class="up-list" data-rise style="--d:.35s">
     <?php foreach ($upcomingExams as $ue): $sts = strtotime($ue['start_time']); ?>
         <div class="up-item">
             <div class="up-date"><div class="up-day"><?= date('d', $sts) ?></div><div class="up-month"><?= mb_substr(mb_strtolower(date('M',$sts)),0,3) ?></div></div>
@@ -543,7 +633,7 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
 
 <?php if (!empty($scoreHistory)): ?>
 <!-- PERFORMANSI: grafik nilai + ringkasan per mata pelajaran -->
-<div class="sec-head"><div class="sec-title">
+<div class="sec-head" data-rise style="--d:.35s"><div class="sec-title">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
     Performansi Nilai</div><span class="sec-badge"><?= count($scoreHistory) ?> Ujian Terekam</span></div>
 <div class="perf-grid">
@@ -666,6 +756,66 @@ html[data-theme="dark"] .gamify-goal-card  { background: var(--card); }
 
 <!-- Countdown data — consumed by student-portal.js -->
 <div id="cbtCountdownData" data-countdowns='<?= htmlspecialchars($jsCountdownsJson) ?>' style="display:none;"></div>
+
+<!-- Deck interaksi: goal ring, countdown ujian berikutnya, count-up statistik -->
+<script>
+(function () {
+    'use strict';
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ── Goal ring: gambar dari kosong ke persentase ── */
+    var ring = document.getElementById('goalRingFg');
+    if (ring) {
+        var target = parseFloat(ring.getAttribute('data-target')) || 0;
+        if (reduced) { ring.style.strokeDashoffset = target; }
+        else { setTimeout(function () { ring.style.strokeDashoffset = target; }, 250); }
+    }
+
+    /* ── Countdown ujian berikutnya (detik ke detik) ── */
+    var nx = document.getElementById('nextExamCount');
+    if (nx) {
+        var end = parseInt(nx.getAttribute('data-target'), 10) || 0;
+        var pad = function (n) { return String(n).length < 2 ? '0' + n : String(n); };
+        var tick = function () {
+            var d = end - Math.floor(Date.now() / 1000);
+            if (d <= 0) {
+                nx.textContent = 'MULAI!';
+                nx.style.color = '#34D399';
+                clearInterval(nx._t);
+                return;
+            }
+            var dd = Math.floor(d / 86400), hh = Math.floor(d % 86400 / 3600),
+                mm = Math.floor(d % 3600 / 60), ss = d % 60;
+            nx.textContent = (dd > 0 ? dd + 'h ' : '') + pad(hh) + ':' + pad(mm) + ':' + pad(ss);
+        };
+        tick();
+        nx._t = setInterval(tick, 1000);
+    }
+
+    /* ── Count-up statistik ── */
+    if (!reduced) {
+        document.querySelectorAll('.ds-val[data-count]').forEach(function (el) {
+            var t = parseFloat(el.getAttribute('data-count')) || 0;
+            if (t <= 0) return;
+            var dec = el.getAttribute('data-decimals') ? 1 : 0;
+            var start = null, dur = 900;
+            var step = function (ts) {
+                if (!start) start = ts;
+                var p = Math.min(1, (ts - start) / dur);
+                var eased = 1 - Math.pow(1 - p, 3);
+                el.textContent = (t * eased).toFixed(dec);
+                if (p < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        });
+    } else {
+        document.querySelectorAll('.ds-val[data-count]').forEach(function (el) {
+            var t = parseFloat(el.getAttribute('data-count')) || 0;
+            if (t > 0) el.textContent = el.getAttribute('data-decimals') ? t.toFixed(1) : String(t);
+        });
+    }
+})();
+</script>
 
 <!-- Controller dashboard (tombol Mulai Kerjakan / data-modal-open, countdown, stat switcher).
      Sebelumnya TIDAK pernah di-load — makanya tombol "Mulai Kerjakan" mati. -->
