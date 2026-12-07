@@ -574,14 +574,36 @@ html[data-theme="dark"] .subj-item { background:#10162A; }
         <a href="#" class="lc-btn" id="lcStartBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;margin-right:4px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Kerjakan</a>
     </div>
 </div>
+<?php else:
+    $nextUp = !empty($upcomingExams) ? $upcomingExams[0] : null;
+?>
+<?php if ($nextUp): $nSts = strtotime($nextUp['start_time']); ?>
+<div class="live-card" data-rise style="--d:.05s">
+    <div class="lc-header">
+        <span class="lc-badge"><span class="lc-dot"></span>MENUNGGU UJIAN</span>
+    </div>
+    <div class="lc-body">
+        <div class="lc-info">
+            <div class="lc-title"><?= htmlspecialchars($nextUp['title']) ?></div>
+            <div class="lc-subj"><?= htmlspecialchars($nextUp['subject_name']) ?> · <?= (int)$nextUp['duration_minutes'] ?> menit</div>
+            <div style="font-size:10.5px;color:#9CA3AF;margin-top:5px;">Token ujian akan dibagikan pengawas saat sesi dimulai.</div>
+        </div>
+        <div class="lc-timer">
+            <div class="lc-tl">Memulai Dalam</div>
+            <div class="lc-time" data-cd="<?= $nSts ?>">--:--:--</div>
+        </div>
+        <a href="#jadwalMendatang" class="lc-btn">Lihat Jadwal</a>
+    </div>
+</div>
 <?php else: ?>
 <div class="empty-state">
     <div class="es-icon">
         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
     </div>
     <div class="es-title">Tidak Ada Ujian Berlangsung</div>
-    <div class="es-desc">Saat ini tidak ada ujian yang sedang dikerjakan.<br>Ayo ikuti ujian yang tersedia!</div>
+    <div class="es-desc">Saat ini tidak ada ujian yang sedang dikerjakan,<br>dan belum ada jadwal mendatang untuk kelas kamu.<br>Tunggu pengumuman dari guru.</div>
 </div>
+<?php endif; ?>
 <?php endif; ?>
 
 <!-- STATS -->
@@ -720,7 +742,7 @@ html[data-theme="dark"] .subj-item { background:#10162A; }
 
 <?php if (!empty($upcomingExams)): ?>
 <!-- JADWAL MENDATANG: grid 4 kartu (pola sama dengan menu Riwayat) -->
-<div class="sec-head" data-rise style="--d:.4s"><div class="sec-title">
+<div class="sec-head" id="jadwalMendatang" data-rise style="--d:.4s"><div class="sec-title">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
     Jadwal Mendatang</div><span class="sec-badge"><?= count($upcomingExams) ?></span></div>
 <div class="jadwal-grid" data-rise style="--d:.45s">
@@ -882,26 +904,29 @@ html[data-theme="dark"] .subj-item { background:#10162A; }
         else { setTimeout(function () { ring.style.strokeDashoffset = target; }, 250); }
     }
 
-    /* ── Countdown ujian berikutnya (detik ke detik) ── */
-    var nx = document.getElementById('nextExamCount');
-    if (nx) {
-        var end = parseInt(nx.getAttribute('data-target'), 10) || 0;
-        var pad = function (n) { return String(n).length < 2 ? '0' + n : String(n); };
+    /* ── Countdown detik-ke-detik (hero "Ujian Berikutnya" + kartu "Menunggu Ujian") ── */
+    var pad2 = function (n) { return String(n).length < 2 ? '0' + n : String(n); };
+    function bindCd(el, endTs) {
         var tick = function () {
-            var d = end - Math.floor(Date.now() / 1000);
+            var d = endTs - Math.floor(Date.now() / 1000);
             if (d <= 0) {
-                nx.textContent = 'MULAI!';
-                nx.style.color = '#34D399';
-                clearInterval(nx._t);
+                el.textContent = 'MULAI!';
+                el.style.color = '#059669';
+                clearInterval(el._t);
                 return;
             }
             var dd = Math.floor(d / 86400), hh = Math.floor(d % 86400 / 3600),
                 mm = Math.floor(d % 3600 / 60), ss = d % 60;
-            nx.textContent = (dd > 0 ? dd + 'h ' : '') + pad(hh) + ':' + pad(mm) + ':' + pad(ss);
+            el.textContent = (dd > 0 ? dd + 'h ' : '') + pad2(hh) + ':' + pad2(mm) + ':' + pad2(ss);
         };
         tick();
-        nx._t = setInterval(tick, 1000);
+        el._t = setInterval(tick, 1000);
     }
+    var nx = document.getElementById('nextExamCount');
+    if (nx) bindCd(nx, parseInt(nx.getAttribute('data-target'), 10) || 0);
+    document.querySelectorAll('.lc-time[data-cd]').forEach(function (el) {
+        bindCd(el, parseInt(el.getAttribute('data-cd'), 10) || 0);
+    });
 
     /* ── Count-up statistik ── */
     if (!reduced) {
