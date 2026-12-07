@@ -29,6 +29,9 @@
             document.body.style.overflow = '';
             return;
         }
+        // ID card modal — buka (delegated: sidebar, bottom nav, tombol apa pun)
+        var icOpen = e.target.closest('[data-open-idcard]');
+        if (icOpen) { e.preventDefault(); openIdCardModal(); return; }
         // ID card modal close
         var icClose = e.target.closest('[data-close-idcard]');
         if (icClose) { closeIdCardModal(); return; }
