@@ -1017,8 +1017,8 @@ function generateBarcodeSvg(string $code): string {
                                 <!-- KOP KARTU -->
                                 <div class="sc-kop">
                                     <div class="sc-logo">
-                                        <?php if (!empty($school['logo_url']) && file_exists(__DIR__ . '/../' . ltrim(str_replace('\\', '/', $school['logo_url']), '/'))): ?>
-                                            <img src="../<?= htmlspecialchars(ltrim(str_replace('\\', '/', $school['logo_url']), '/')) ?>" alt="Logo">
+                                        <?php if ((!empty($school['logo_url']) && file_exists(__DIR__ . '/../' . ltrim(str_replace('\\', '/', $school['logo_url']), '/'))) || glob(__DIR__ . '/../assets/uploads/logos/logo_t' . (int)($school['id'] ?? 0) . '_*') !== []): ?>
+                                            <img src="logo-frame.php" alt="Logo">
                                         <?php else: ?>
                                             <div style="width: 100%; height: 100%; border-radius: 50%; background: #1e3a8a; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;">
                                                 <?= strtoupper(substr($school['name'] ?: 'CBT', 0, 2)) ?>
@@ -1227,8 +1227,8 @@ function generateBarcodeSvg(string $code): string {
                                 <div class="kp-left">
                                     <div class="kp-header">
                                         <div class="kp-brand">
-                                            <?php if (!empty($school['logo_url']) && file_exists(__DIR__ . '/../' . ltrim(str_replace('\\', '/', $school['logo_url']), '/'))): ?>
-                                                <img class="kp-logo-img" src="../<?= htmlspecialchars(ltrim(str_replace('\\', '/', $school['logo_url']), '/')) ?>" alt="Logo">
+                                            <?php if ((!empty($school['logo_url']) && file_exists(__DIR__ . '/../' . ltrim(str_replace('\\', '/', $school['logo_url']), '/'))) || glob(__DIR__ . '/../assets/uploads/logos/logo_t' . (int)($school['id'] ?? 0) . '_*') !== []): ?>
+                                                <img class="kp-logo-img" src="logo-frame.php" alt="Logo">
                                             <?php else: ?>
                                                 <div class="kp-logo-icon">
                                                     <svg viewBox="0 0 24 24" width="22" height="22" fill="#5c2410">

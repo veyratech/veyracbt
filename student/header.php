@@ -13,12 +13,14 @@ $pageKey      = $pageKey      ?? str_replace('.php', '', basename($_SERVER['PHP_
 $isAdminPreview = $isAdminPreview ?? false;
 
 // School logo & initials
-$schoolLogo = !empty($school['logo_url'])
-    ? $school['logo_url']
-    : ($_SESSION['school_logo'] ?? $school['logo'] ?? null);
-if ($schoolLogo && !str_starts_with($schoolLogo, 'http') && !str_starts_with($schoolLogo, '/')) {
-    if (file_exists(__DIR__ . '/../' . $schoolLogo)) $schoolLogo = '../' . $schoolLogo;
-    else $schoolLogo = null; // invalid → use initials fallback
+// Logo sekolah — di host live (Apache tidak bisa serve file upload langsung),
+// halaman siswa memakai proxy publik ../logo.php (lihat logo.php di root).
+if (!empty($school['logo_url']) && (str_starts_with($school['logo_url'], 'http') || str_starts_with($school['logo_url'], '/'))) {
+    $schoolLogo = $school['logo_url']; // URL absolut penuh → pakai langsung
+} else {
+    $hasSchoolLogo = !empty($school['logo_url'])
+        || (glob(__DIR__ . '/../assets/uploads/logos/logo_t' . (int)($school['id'] ?? 0) . '_*') !== []);
+    $schoolLogo = $hasSchoolLogo ? '../logo.php' : null;
 }
 $sTake = 0;
 $schoolInitials = '';

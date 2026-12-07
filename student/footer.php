@@ -31,8 +31,18 @@ for ($bi = 0; $bi < strlen($nisCode); $bi++) {
 }
 $barcodeSvg = "<svg viewBox='0 0 {$xPos} 22' style='height:36px;width:auto;display:block;margin:0 auto;' xmlns='http://www.w3.org/2000/svg'>{$bars}</svg><div style='text-align:center;font-size:9px;color:#64748b;font-family:monospace;margin-top:2px;'>*" . htmlspecialchars($student['nis'] ?? '-') . "*</div>";
 
-$schoolLogo = !empty($school['logo_url']) ? '../' . ltrim(str_replace('\\', '/', $school['logo_url']), '/') : null;
-if ($schoolLogo && !file_exists(__DIR__ . '/../' . ltrim(str_replace('\\', '/', $school['logo_url']), '/'))) $schoolLogo = null;
+// Logo sekolah — proxy publik ../logo.php (host live tidak bisa serve
+// file upload secara statis; pola sama dengan admin/logo-frame.php).
+$schoolLogo = null;
+if (!empty($school['logo_url'])) {
+    $lu = (string)$school['logo_url'];
+    if (str_starts_with($lu, 'http') || str_starts_with($lu, '/')) {
+        $schoolLogo = $lu;
+    } elseif (is_file(__DIR__ . '/../' . ltrim(str_replace('\\', '/', $lu), '/'))
+             || glob(__DIR__ . '/../assets/uploads/logos/logo_t' . (int)($school['id'] ?? 0) . '_*') !== []) {
+        $schoolLogo = '../logo.php';
+    }
+}
 $stuPhoto  = !empty($student['photo']) ? '../' . ltrim($student['photo'], '/') : null;
 $hasPhoto  = $stuPhoto && file_exists(__DIR__ . '/..' . $stuPhoto);
 $initials  = mb_substr($student['name'] ?? 'S', 0, 1);
