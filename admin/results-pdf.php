@@ -95,13 +95,14 @@ if ($selectedExam) {
     );
 }
 
-// Cek Logo Sekolah
+// Cek Logo Sekolah — via proxy PHP (Apache host ini tidak bisa serve file
+// upload langsung; logo-frame.php membacanya sebagai user PHP).
 $logoPath = null;
 if (!empty($school['logo_url'])) {
     $cleanLogo = str_replace('\\', '/', $school['logo_url']);
     $fullLogo = __DIR__ . '/../' . ltrim($cleanLogo, '/');
     if (file_exists($fullLogo)) {
-        $logoPath = '../' . ltrim($cleanLogo, '/');
+        $logoPath = 'logo-frame.php';
     }
 }
 

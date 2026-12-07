@@ -126,18 +126,19 @@ $signerTitle  = $idConfig['signer_title'] ?? 'Kepala Sekolah';
 $signerName   = $idConfig['signer_name'] ?? ($school['name'] ? 'Drs. H. M. Syarifuddin, M.Pd' : 'Kepala Sekolah');
 
 
-// Cek Logo Sekolah
+// Cek Logo Sekolah — via proxy PHP (Apache host ini tidak bisa serve file
+// upload langsung; logo-frame.php membacanya sebagai user PHP).
 $logoPath = null;
 if (!empty($school['logo_url'])) {
     $cleanLogo = str_replace('\\', '/', $school['logo_url']);
     $fullLogo = __DIR__ . '/../' . ltrim($cleanLogo, '/');
     if (file_exists($fullLogo)) {
-        $logoPath = '../' . ltrim($cleanLogo, '/');
+        $logoPath = 'logo-frame.php';
     } else {
         // Cek ekstensi alternatif
         $altLogo = preg_replace('/\.(png|jpg|jpeg)$/i', '.jpg', $fullLogo);
         if (file_exists($altLogo)) {
-            $logoPath = '../' . ltrim(str_replace(__DIR__ . '/../', '', $altLogo), '/');
+            $logoPath = 'logo-frame.php';
         }
     }
 }

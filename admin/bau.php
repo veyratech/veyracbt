@@ -155,8 +155,17 @@ p.intro{text-align:justify;margin:0 0 16px;text-indent:40px;}
 <!-- KOP SURAT -->
 <div class="kop-surat">
     <div class="kop-row">
-        <?php if (!empty($school['logo_url'])): ?>
-            <div class="kop-logo"><img src="../<?= htmlspecialchars(ltrim(str_replace('\\', '/', $school['logo_url']), '/')) ?>" alt="Logo Sekolah"></div>
+        <?php
+            // Logo via proxy PHP — Apache host ini tidak bisa serve file upload
+            // langsung (404/403), jadi pakai logo-frame.php (pola webcam-frame).
+            $bauLogoRel = ltrim(str_replace('\\', '/', (string)($school['logo_url'] ?? '')), '/');
+            $bauHasLogo = ($bauLogoRel !== '' && is_file(__DIR__ . '/../' . $bauLogoRel));
+            if (!$bauHasLogo) {
+                $bauHasLogo = glob(__DIR__ . '/../assets/uploads/logos/logo_t' . (int)($school['id'] ?? 0) . '_*') !== [];
+            }
+        ?>
+        <?php if ($bauHasLogo): ?>
+            <div class="kop-logo"><img src="logo-frame.php" alt="Logo Sekolah"></div>
         <?php else: ?>
             <div class="kop-logo-emblem"><?= strtoupper(substr($school['name'] ?: 'CBT', 0, 2)) ?></div>
         <?php endif; ?>
