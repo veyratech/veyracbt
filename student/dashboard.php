@@ -231,10 +231,9 @@ $tenantName = $school['name'] ?? '';
 .ds-val { font-family:'Sora',sans-serif;font-size:24px;font-weight:800;color:#111827;line-height:1;letter-spacing:-.5px; }
 .ds-lbl { font-size:9.5px;color:#9CA3AF;font-weight:700;margin-top:4px;text-transform:uppercase;letter-spacing:.6px; }
 
-/* ── WIDGET PERFORMANSI: grafik nilai + ringkasan per mapel ── */
-.perf-grid { display:grid; grid-template-columns:1.5fr 1fr; gap:14px; margin-bottom:22px; }
-@media (max-width:900px){ .perf-grid{ grid-template-columns:1fr; } }
-.perf-card { background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px; }
+/* ── WIDGET PERFORMANSI: grafik penuh + ringkasan mapel grid 4 ── */
+.perf-grid { display:block; margin-bottom:22px; }
+.perf-card { background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px; }
 .pc-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px; }
 .pc-title { font-size:13px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px; }
 .pc-note { font-size:10px;color:var(--muted);font-weight:600; }
@@ -243,8 +242,27 @@ $tenantName = $school['name'] ?? '';
 .pc-fallback .fb-row { display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border); }
 .pc-fallback .fb-row:last-child { border-bottom:none; }
 .pc-fallback .fb-title { color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%; }
-.subj-list { display:flex;flex-direction:column;gap:10px; }
+.subj-list { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px; }
+@media (max-width:1100px){ .subj-list{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:620px){ .subj-list{ grid-template-columns:1fr; } }
 .subj-item { border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--bg,#f8fafc); }
+
+/* ── JADWAL MENDATANG: grid 4 kartu (pola sama dengan menu Riwayat) ── */
+.jadwal-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px; }
+@media (max-width:1100px){ .jadwal-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:620px){ .jadwal-grid{ grid-template-columns:1fr; } }
+.jadwal-card { background:#fff;border:1px solid #E7EAF3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:7px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.03);transition:border-color .15s; }
+.jadwal-card:hover { border-color:#C7D2FE; }
+.jc-top { display:flex;justify-content:space-between;align-items:center;gap:8px; }
+.jc-sub { font-size:10px;font-weight:800;color:#9CA3AF;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.jc-chip { font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap; }
+.jc-chip.wait { background:#EEF2FF;color:#4338CA; }
+.jc-chip.go { background:#FFF7ED;color:#C2410C; }
+.jc-title { font-family:'Sora',sans-serif;font-size:13.5px;font-weight:700;color:#111827;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;letter-spacing:-.1px; }
+.jc-time { font-size:11px;color:#6B7280;line-height:1.5; }
+.jc-cta { margin-top:auto;display:block;text-align:center;font-size:12px;font-weight:800;color:#4F46E5;text-decoration:none;padding:8px 10px;border-radius:9px;background:#EEF2FF;transition:background .15s; }
+.jc-cta:hover { background:#E0E7FF; }
+.jc-cta.locked { color:#9CA3AF;background:#F5F6FA;cursor:default; }
 .subj-top { display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px; }
 .subj-name { font-size:12.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .subj-cnt { font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap; }
@@ -465,6 +483,16 @@ html[data-theme="dark"] .gamify-streak-bar .streak-count { color:#FFF7ED; }
 html[data-theme="dark"] .hk-card .hk-val { color:#F3F5FB; }
 html[data-theme="dark"] .hk-card.accent .hk-val { color:#A5B4FC; }
 html[data-theme="dark"] .ring-num { fill:#F3F5FB; }
+/* grid jadwal + ringkasan mapel (dark) */
+html[data-theme="dark"] .jadwal-card { background:#141A2B;border-color:#263050;box-shadow:none; }
+html[data-theme="dark"] .jadwal-card:hover { border-color:#3A4880; }
+html[data-theme="dark"] .jc-title { color:#F3F5FB; }
+html[data-theme="dark"] .jc-sub, html[data-theme="dark"] .jc-time { color:#97A0B8; }
+html[data-theme="dark"] .jc-chip.wait { background:rgba(99,102,241,.20);color:#A5B4FC; }
+html[data-theme="dark"] .jc-chip.go { background:rgba(249,115,22,.18);color:#FDBA74; }
+html[data-theme="dark"] .jc-cta { background:rgba(99,102,241,.14);color:#A5B4FC; }
+html[data-theme="dark"] .jc-cta.locked { background:#10162A;color:#8A93A8; }
+html[data-theme="dark"] .subj-item { background:#10162A; }
 
 @media(max-width:640px){ .gamify-row { grid-template-columns: 1fr; } }
 </style>
@@ -567,14 +595,14 @@ html[data-theme="dark"] .ring-num { fill:#F3F5FB; }
     <div class="ds-card"><div class="ds-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" style="vertical-align:-3px;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5C7 4 9 7 12 7s5-3 7.5-3a2.5 2.5 0 0 1 0 5H18"/><path d="M6 9v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/><polyline points="9 12 12 15 16 10"/></svg></div><div class="ds-val" data-count="<?= $bestAvg > 0 ? $bestAvg : 0 ?>" data-decimals="1" style="color:#059669;"><?= $bestAvg > 0 ? '0.0' : '—' ?></div><div class="ds-lbl">Rata-rata</div></div>
 </div>
 
-<?php $hasSideContent = !empty($upcomingExams) || $streakCount > 0 || $practiceToday > 0 || !empty($badges); ?>
+<?php $hasSideContent = $streakCount > 0 || $practiceToday > 0 || !empty($badges); ?>
 <div class="dash-grid<?= $hasSideContent ? '' : ' single' ?>">
 <div class="dg-col-main">
 <!-- UJIAN HARI INI -->
 <div class="sec-head" data-rise style="--d:.2s"><div class="sec-title">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
     Ujian Hari Ini</div><span class="sec-badge"><?= count($exams) ?> Tersedia</span></div>
-<div class="exam-list" data-rise style="--d:.25s">
+<div class="exam-list" id="ujianHariIni" data-rise style="--d:.25s">
     <?php if (empty($exams)): ?>
         <div class="empty-state">
             <div class="es-icon">
@@ -630,21 +658,6 @@ html[data-theme="dark"] .ring-num { fill:#F3F5FB; }
 </div>
 </div><!-- /dg-col-main -->
 <div class="dg-col-side">
-
-<!-- JADWAL MENDATANG -->
-<?php if (!empty($upcomingExams)): ?>
-<div class="sec-head" data-rise style="--d:.3s"><div class="sec-title">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-    Jadwal Mendatang</div><span class="sec-badge"><?= count($upcomingExams) ?></span></div>
-<div class="up-list" data-rise style="--d:.35s">
-    <?php foreach ($upcomingExams as $ue): $sts = strtotime($ue['start_time']); ?>
-        <div class="up-item">
-            <div class="up-date"><div class="up-day"><?= date('d', $sts) ?></div><div class="up-month"><?= mb_substr(mb_strtolower(date('M',$sts)),0,3) ?></div></div>
-            <div class="up-info"><div class="up-title"><?= htmlspecialchars($ue['title']) ?></div><div class="up-sub"><?= htmlspecialchars($ue['subject_name']) ?> · <?= $ue['duration_minutes'] ?> menit</div></div>
-        </div>
-    <?php endforeach; ?>
-</div>
-<?php endif; ?>
 
 <!-- GAMIFICATION: Streak + Goal + Badge (kolom samping) -->
 <?php if ($streakCount > 0 || $practiceToday > 0): ?>
@@ -704,6 +717,30 @@ html[data-theme="dark"] .ring-num { fill:#F3F5FB; }
 
 </div><!-- /dg-col-side -->
 </div><!-- /dash-grid -->
+
+<?php if (!empty($upcomingExams)): ?>
+<!-- JADWAL MENDATANG: grid 4 kartu (pola sama dengan menu Riwayat) -->
+<div class="sec-head" data-rise style="--d:.4s"><div class="sec-title">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-2px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Jadwal Mendatang</div><span class="sec-badge"><?= count($upcomingExams) ?></span></div>
+<div class="jadwal-grid" data-rise style="--d:.45s">
+    <?php foreach ($upcomingExams as $av): $aSts = strtotime($av['start_time']); $inWin = $aSts <= time(); ?>
+        <div class="jadwal-card<?= $inWin ? ' open' : '' ?>">
+            <div class="jc-top">
+                <span class="jc-sub"><?= htmlspecialchars($av['subject_name']) ?></span>
+                <span class="jc-chip <?= $inWin ? 'go' : 'wait' ?>"><?= $inWin ? 'Bisa Kerjakan' : 'Belum Mulai' ?></span>
+            </div>
+            <div class="jc-title" title="<?= htmlspecialchars($av['title']) ?>"><?= htmlspecialchars($av['title']) ?></div>
+            <div class="jc-time">Mulai <?= date('d M H:i', $aSts) ?><br>Selesai <?= date('d M H:i', strtotime($av['end_time'])) ?></div>
+            <?php if ($inWin): ?>
+                <a class="jc-cta" href="#ujianHariIni">Kerjakan &rarr;</a>
+            <?php else: ?>
+                <span class="jc-cta locked">Pukul <?= date('H:i', $aSts) ?></span>
+            <?php endif; ?>
+        </div>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
 
 <?php if (!empty($scoreHistory)): ?>
 <!-- PERFORMANSI: grafik nilai + ringkasan per mata pelajaran -->
