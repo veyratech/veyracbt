@@ -428,6 +428,44 @@ html[data-theme="dark"] .score-box, html[data-theme="dark"] .btn.outl { backgrou
 html[data-theme="dark"] .exam-name, html[data-theme="dark"] .up-title, html[data-theme="dark"] .ds-val { color:#F3F5FB; }
 html[data-theme="dark"] .modal-box { background:#141A2B; }
 
+/* ── DARK MODE SYNC (Refined Light) ─────────────────────────────
+   Satu palet gelap konsisten: surface #141A2B / #10162A, border #263050,
+   teks #F3F5FB, muted #97A0B8, aksen indigo terang #818CF8/#A5B4FC. */
+html[data-theme="dark"] .dh-greeting { color:#A5B4FC; }
+html[data-theme="dark"] .lc-time { color:#818CF8; }
+html[data-theme="dark"] .lc-badge { background:rgba(99,102,241,.16);border-color:rgba(129,140,248,.35);color:#A5B4FC; }
+html[data-theme="dark"] .lc-btn { background:#6366F1; }
+html[data-theme="dark"] .lc-btn:hover { background:#4F46E5; }
+html[data-theme="dark"] .exam-row, html[data-theme="dark"] .exam-dur, html[data-theme="dark"] .up-sub,
+html[data-theme="dark"] .pc-note, html[data-theme="dark"] .subj-cnt, html[data-theme="dark"] .gamify-goal-text,
+html[data-theme="dark"] .ds-lbl, html[data-theme="dark"] .modal-hint { color:#97A0B8; }
+html[data-theme="dark"] .pc-title, html[data-theme="dark"] .subj-name { color:#F3F5FB; }
+html[data-theme="dark"] .gamify-goal-title { color:#97A0B8; }
+html[data-theme="dark"] .up-date { background:rgba(99,102,241,.14);border-color:rgba(129,140,248,.30); }
+html[data-theme="dark"] .up-day { color:#A5B4FC; }
+html[data-theme="dark"] .up-month { color:#818CF8;opacity:1; }
+html[data-theme="dark"] .score-box { background:#10162A;border-color:#263050; }
+html[data-theme="dark"] .score-val { color:#818CF8; }
+html[data-theme="dark"] .subj-bar { background:#263050; }
+html[data-theme="dark"] .subj-item { background:#10162A; }
+html[data-theme="dark"] .gamify-progress-track { background:#263050; }
+html[data-theme="dark"] .btn.outl { background:#141A2B;color:#E5E9F5; }
+html[data-theme="dark"] .btn.outl:hover { border-color:#818CF8;color:#A5B4FC; }
+html[data-theme="dark"] .modal-input { background:#10162A; }
+html[data-theme="dark"] .modal-label { color:#F3F5FB; }
+html[data-theme="dark"] .empty-state { background:transparent;border-color:#263050; }
+html[data-theme="dark"] .es-title { color:#F3F5FB; }
+html[data-theme="dark"] .es-desc { color:#97A0B8; }
+html[data-theme="dark"] .exam-bar { opacity:.85; }
+html[data-theme="dark"] .gamify-badge.cls-first   { background:rgba(99,102,241,.16);border-color:rgba(129,140,248,.40);color:#C7D2FE; }
+html[data-theme="dark"] .gamify-badge.cls-perfect { background:rgba(16,185,129,.14);border-color:rgba(52,211,153,.40);color:#6EE7B7; }
+html[data-theme="dark"] .gamify-badge.cls-practice{ background:rgba(245,158,11,.14);border-color:rgba(251,191,36,.40);color:#FDE68A; }
+html[data-theme="dark"] .gamify-badge.cls-streak  { background:rgba(239,68,68,.14);border-color:rgba(248,113,113,.40);color:#FCA5A5; }
+html[data-theme="dark"] .gamify-streak-bar .streak-count { color:#FFF7ED; }
+html[data-theme="dark"] .hk-card .hk-val { color:#F3F5FB; }
+html[data-theme="dark"] .hk-card.accent .hk-val { color:#A5B4FC; }
+html[data-theme="dark"] .ring-num { fill:#F3F5FB; }
+
 @media(max-width:640px){ .gamify-row { grid-template-columns: 1fr; } }
 </style>
 
