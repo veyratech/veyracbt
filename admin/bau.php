@@ -261,6 +261,7 @@ p.intro{text-align:justify;margin:0 0 16px;text-indent:40px;}
 <?php endif; ?>
 
 <?php /* ═══════════ HALAMAN UTAMA PILIH UJIAN ════════════════════════ */ ?>
+<?php require_once __DIR__ . '/header.php'; ?>
 <div class="card">
     <div class="card-header" style="flex-wrap:wrap;gap:12px;">
         <div>
@@ -309,7 +310,7 @@ p.intro{text-align:justify;margin:0 0 16px;text-indent:40px;}
             </div>
 
             <details style="margin-top:10px;">
-                <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--primary-blue);">&#128203; Lihat daftar peserta (&lt;?= $countTotal ?&gt; siswa)</summary>
+                <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--primary-blue);">&#128203; Lihat daftar peserta (<?= $countTotal ?> siswa)</summary>
                 <table class="data-table" style="margin-top:10px;font-size:10pt;">
                     <thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Terjawab</th><th>Pelanggaran</th><th>Nilai</th><th>Status</th></tr></thead>
                     <tbody>
