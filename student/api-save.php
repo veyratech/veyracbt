@@ -409,14 +409,23 @@ if ($action === 'upload_webcam') {
         }
     }
     if (time() - $lastReplayTs >= 20) {
-        if (!is_dir($replayDir)) @mkdir($replayDir, 0755, true);
-        $rf = $replayDir . '/frame_' . date('Ymd_His') . '.jpg';
-        if (@file_put_contents($rf, $bin, LOCK_EX) !== false) {
-            $all = glob($replayDir . '/frame_*.jpg') ?: [];
-            if (count($all) > 540) {
-                sort($all);
-                foreach (array_slice($all, 0, count($all) - 540) as $old) {
-                    @unlink($old);
+        if (!is_dir($replayDir)) {
+            if (!@mkdir($replayDir, 0755, true)) {
+                // Gagal buat folder rekaman → log ke error log cPanel (Metrics > Errors)
+                error_log('[replay-webcam] gagal mkdir ' . $replayDir . ' — ' . ((error_get_last()['message'] ?? 'izin/permision FPM')));
+            }
+        }
+        if (is_dir($replayDir)) {
+            $rf = $replayDir . '/frame_' . date('Ymd_His') . '.jpg';
+            if (@file_put_contents($rf, $bin, LOCK_EX) === false) {
+                error_log('[replay-webcam] gagal simpan frame ' . $rf);
+            } else {
+                $all = glob($replayDir . '/frame_*.jpg') ?: [];
+                if (count($all) > 540) {
+                    sort($all);
+                    foreach (array_slice($all, 0, count($all) - 540) as $old) {
+                        @unlink($old);
+                    }
                 }
             }
         }
