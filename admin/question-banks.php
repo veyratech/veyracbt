@@ -33,6 +33,11 @@ try {
     }
 } catch (Throwable $e) {}
 
+// ── SCOPE PER-MAPEL (role guru) ───────────────────────────────────────
+// Guru hanya melihat/mengelola bank soal di mapel yang diampu.
+$teacherSubs = Auth::teacherSubjectIds();
+$teacherIn   = ($teacherSubs !== null && !empty($teacherSubs)) ? implode(',', $teacherSubs) : null;
+
 // 1. Download Template Excel / CSV Bank Soal
 if (isset($_GET['template'])) {
     $tplHeader = ['nomor', 'jenis_soal', 'soal', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci_jawaban', 'bobot', 'pembahasan'];
@@ -125,6 +130,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Helper::setFlash('danger', 'Mata pelajaran tidak valid.');
                 Helper::redirect('admin/question-banks.php');
             }
+            // Guru: bank hanya boleh dibuat untuk mapel yang diampu
+            if (Auth::teacherSubjectIds() !== null) {
+                $subs = Auth::teacherSubjectIds();
+                if (!in_array($subjectId, $subs, true)) {
+                    Helper::setFlash('danger', 'Mata pelajaran itu bukan mapel yang Anda ampu.');
+                    Helper::redirect('admin/question-banks.php');
+                }
+            }
             Database::insert('question_banks', [
                 'tenant_id'       => $tenantId,
                 'subject_id'      => $subjectId,
@@ -142,9 +155,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $title = trim($_POST['title'] ?? '');
 
         if ($id > 0 && $subjectId > 0 && !empty($title)) {
+            // Guru: bank & mapel harus dalam ruang lingkupnya
+            if (!Auth::bankInScope($id)) {
+                Helper::setFlash('danger', 'Bank soal itu bukan milik mapel yang Anda ampu.');
+                Helper::redirect('admin/question-banks.php');
+            }
             $validSubject = Database::fetch("SELECT id FROM subjects WHERE id = ? AND tenant_id = ?", [$subjectId, $tenantId]);
             if (!$validSubject) {
                 Helper::setFlash('danger', 'Mata pelajaran tidak valid.');
+                Helper::redirect('admin/question-banks.php');
+            }
+            $subs = Auth::teacherSubjectIds();
+            if ($subs !== null && !in_array($subjectId, $subs, true)) {
+                Helper::setFlash('danger', 'Mata pelajaran itu bukan mapel yang Anda ampu.');
                 Helper::redirect('admin/question-banks.php');
             }
             Database::update('question_banks', [
@@ -175,6 +198,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$validSubject) {
                     throw new RuntimeException('Mata pelajaran tidak valid.');
                 }
+                $subs = Auth::teacherSubjectIds();
+                if ($subs !== null && !in_array($subjectId, $subs, true)) {
+                    throw new RuntimeException('Mata pelajaran itu bukan mapel yang Anda ampu.');
+                }
                 Database::insert('question_banks', [
                     'tenant_id'       => $tenantId,
                     'subject_id'      => $subjectId,
@@ -189,6 +216,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $existingBank = Database::fetch("SELECT * FROM question_banks WHERE id = ? AND tenant_id = ?", [$targetBankId, $tenantId]);
                 if (!$existingBank) {
                     throw new RuntimeException('Bank soal tujuan tidak ditemukan.');
+                }
+                if (!Auth::bankInScope($targetBankId)) {
+                    throw new RuntimeException('Bank soal itu bukan milik mapel yang Anda ampu.');
                 }
                 $bankTitle = $existingBank['title'];
             }
@@ -341,6 +371,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif ($action === 'delete') {
         $id = (int)($_POST['id'] ?? 0);
+        if (!Auth::bankInScope($id)) {
+            Helper::setFlash('danger', 'Bank soal itu bukan milik mapel yang Anda ampu.');
+            Helper::redirect('admin/question-banks.php');
+        }
         Database::delete('questions', 'bank_id = :bid AND tenant_id = :tid', ['bid' => $id, 'tid' => $tenantId]);
         Database::delete('question_banks', 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
         Helper::setFlash('success', "Bank soal berhasil dihapus.");
@@ -348,8 +382,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Ambil data mapel untuk form
-$subjects = Database::fetchAll("SELECT * FROM subjects WHERE tenant_id = ? ORDER BY name ASC", [$tenantId]);
+// Ambil data mapel untuk form (guru: hanya mapel yang diampu)
+$subjects = $teacherIn !== null
+    ? Database::fetchAll("SELECT * FROM subjects WHERE tenant_id = ? AND id IN ($teacherIn) ORDER BY name ASC", [$tenantId])
+    : Database::fetchAll("SELECT * FROM subjects WHERE tenant_id = ? ORDER BY name ASC", [$tenantId]);
 
 // Ambil daftar jenis ujian yang terdaftar
 $examTypeOptions = [];
@@ -373,6 +409,9 @@ if ($examType !== '') {
     $countSql .= " AND exam_type = :exam_type";
     $countParams['exam_type'] = $examType;
 }
+if ($teacherIn !== null) {
+    $countSql .= " AND subject_id IN ($teacherIn)";
+}
 $totalBanks = (int)Database::fetchColumn($countSql, $countParams);
 $pg = Helper::paginate($totalBanks, 15);
 
@@ -390,6 +429,9 @@ if ($examType !== '') {
     $listSql .= " AND qb.exam_type = :exam_type";
     $listParams['exam_type'] = $examType;
 }
+if ($teacherIn !== null) {
+    $listSql .= " AND qb.subject_id IN ($teacherIn)";
+}
 $listSql .= " ORDER BY qb.id DESC LIMIT " . (int)$pg['per_page'] . " OFFSET " . (int)$pg['offset'];
 $banks = Database::fetchAll($listSql, $listParams);
 
@@ -400,12 +442,27 @@ if (isset($_GET['edit'])) {
         "SELECT * FROM question_banks WHERE id = ? AND tenant_id = ?",
         [(int)$_GET['edit'], $tenantId]
     );
+    // Guru: jangan membuka edit bank di luar mapelnya
+    if ($editBank && !Auth::bankInScope((int)$editBank['id'])) {
+        $editBank = null;
+    }
 }
 
-$totalAllBanks = (int)Database::fetchColumn("SELECT COUNT(*) FROM question_banks WHERE tenant_id = ?", [$tenantId]);
-$totalAllQuestions = (int)Database::fetchColumn("SELECT COUNT(*) FROM questions WHERE tenant_id = ?", [$tenantId]);
-$totalPgQuestions = (int)Database::fetchColumn("SELECT COUNT(*) FROM questions WHERE tenant_id = ? AND question_type = 'pg'", [$tenantId]);
-$totalEssayQuestions = (int)Database::fetchColumn("SELECT COUNT(*) FROM questions WHERE tenant_id = ? AND question_type = 'essay'", [$tenantId]);
+$kpiSub = $teacherIn !== null ? " AND subject_id IN ($teacherIn)" : "";
+$kbSub  = $teacherIn !== null ? " AND qb.subject_id IN ($teacherIn)" : "";
+$totalAllBanks = (int)Database::fetchColumn("SELECT COUNT(*) FROM question_banks WHERE tenant_id = ?" . $kpiSub, [$tenantId]);
+$totalAllQuestions = (int)Database::fetchColumn(
+    "SELECT COUNT(*) FROM questions q JOIN question_banks qb ON q.bank_id = qb.id WHERE q.tenant_id = ?" . $kbSub,
+    [$tenantId]
+);
+$totalPgQuestions = (int)Database::fetchColumn(
+    "SELECT COUNT(*) FROM questions q JOIN question_banks qb ON q.bank_id = qb.id WHERE q.tenant_id = ? AND q.question_type = 'pg'" . $kbSub,
+    [$tenantId]
+);
+$totalEssayQuestions = (int)Database::fetchColumn(
+    "SELECT COUNT(*) FROM questions q JOIN question_banks qb ON q.bank_id = qb.id WHERE q.tenant_id = ? AND q.question_type = 'essay'" . $kbSub,
+    [$tenantId]
+);
 
 require_once __DIR__ . '/header.php';
 ?>

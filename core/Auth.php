@@ -149,6 +149,55 @@ class Auth {
         return $user ? $user['role'] : null;
     }
 
+    /**
+     * Mapel yang diampu oleh guru saat ini.
+     * @return array|null  null  → tidak perlu dibatasi (admin/proctor);
+     *                     array → daftar subject_id guru ini (bisa kosong = belum ditetapkan).
+     */
+    public static function teacherSubjectIds(): ?array
+    {
+        if (self::role() !== 'teacher') return null;
+        $id = self::id();
+        $tenantId = (int)(self::user()['tenant_id'] ?? 0);
+        if (!$id || !$tenantId) return [];
+        try {
+            $rows = Database::fetchAll(
+                "SELECT subject_id FROM teacher_subjects WHERE user_id = ? AND tenant_id = ?",
+                [$id, $tenantId]
+            );
+            return array_map('intval', array_column($rows, 'subject_id'));
+        } catch (Throwable $e) {
+            return []; // tabel belum migrasi → guru tidak melihat data apa pun (fail-safe)
+        }
+    }
+
+    /** Apakah exam_id tertentu berada dalam ruang lingkup pengguna saat ini? */
+    public static function examInScope(int $examId): bool
+    {
+        $subs = self::teacherSubjectIds();
+        if ($subs === null) return true;
+        if (empty($subs)) return false;
+        $row = Database::fetch(
+            "SELECT qb.subject_id FROM exams e
+             JOIN question_banks qb ON e.bank_id = qb.id
+             WHERE e.id = ? AND qb.subject_id IN (" . implode(',', $subs) . ")",
+            [$examId]
+        );
+        return (bool)$row;
+    }
+
+    /** Apakah bank soal tertentu berada dalam ruang lingkup pengguna saat ini? */
+    public static function bankInScope(int $bankId): bool
+    {
+        $subs = self::teacherSubjectIds();
+        if ($subs === null) return true;
+        if (empty($subs)) return false;
+        return (bool)Database::fetch(
+            "SELECT id FROM question_banks WHERE id = ? AND subject_id IN (" . implode(',', $subs) . ")",
+            [$bankId]
+        );
+    }
+
     public static function loginSuperadmin(string $username, string $password): bool {
         $key = self::rateKey('sa', $username);
         self::assertNotLocked($key);

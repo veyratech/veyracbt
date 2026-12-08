@@ -7,12 +7,24 @@ $pageTitle = 'Analytics';
 require_once __DIR__ . '/_bootstrap.php';
 
 // Ambil daftar ujian untuk filter dropdown
-$examsList = Database::fetchAll(
-    "SELECT id, title FROM exams WHERE tenant_id = ? ORDER BY id DESC",
-    [$tenantId]
-);
+$teacherSubs = Auth::teacherSubjectIds();
+$teacherIn   = ($teacherSubs !== null && !empty($teacherSubs)) ? implode(',', $teacherSubs) : null;
+
+$examListSql = "SELECT e.id, e.title FROM exams e";
+$examListParams = [$tenantId];
+if ($teacherIn !== null) {
+    $examListSql .= " JOIN question_banks qb ON e.bank_id = qb.id
+                     WHERE e.tenant_id = ? AND qb.subject_id IN ($teacherIn) ORDER BY e.id DESC";
+} else {
+    $examListSql .= " WHERE e.tenant_id = ? ORDER BY e.id DESC";
+}
+$examsList = Database::fetchAll($examListSql, $examListParams);
 
 $selectedExamId = (int)($_GET['exam_id'] ?? 0);
+// Guru: jangan membuka analitik ujian di luar mapelnya
+if ($selectedExamId > 0 && !Auth::examInScope($selectedExamId)) {
+    $selectedExamId = 0;
+}
 $range          = strtolower(trim((string)($_GET['range'] ?? '30d')));
 if (!in_array($range, ['today','7d','30d','90d','all'], true)) $range = '30d';
 ?>

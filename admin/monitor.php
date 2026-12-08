@@ -38,6 +38,12 @@ $pageTitle = "Live Monitor Pengawas";
 require_once __DIR__ . '/_bootstrap.php';
 $monStep('A. bootstrap + auth admin');
 
+// Monitor = tugas pengawas/panitia (admin/proktor), bukan guru pengampu mapel
+if ($user['role'] === 'teacher') {
+    Helper::setFlash('warning', 'Live Monitor khusus admin/proktor sekolah.');
+    Helper::redirect('admin/index.php');
+}
+
 $examId = (int)($_GET['exam_id'] ?? 0);
 try {
     $examsList = Database::fetchAll("SELECT id, title, token FROM exams WHERE tenant_id = ? ORDER BY id DESC", [$tenantId]);

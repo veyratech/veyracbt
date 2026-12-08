@@ -6,6 +6,12 @@
 $pageTitle = "Berita Acara Ujian";
 require_once __DIR__ . '/_bootstrap.php';
 
+// Dokumen resmi panitia: khusus admin sekolah
+if ($user['role'] === 'teacher') {
+    Helper::setFlash('warning', 'Berita Acara Ujian hanya dapat diakses admin sekolah.');
+    Helper::redirect('admin/index.php');
+}
+
 $allExams = Database::fetchAll(
     "SELECT e.id, e.title, e.token, e.start_time, e.end_time, e.duration_minutes, e.max_violations,
             qb.title as bank_title, s.name as subject_name, c.name as class_name,

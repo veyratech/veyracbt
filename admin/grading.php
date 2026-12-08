@@ -28,6 +28,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $examIdPost = (int)($_POST['exam_id'] ?? 0);
         $sessionId  = (int)($_POST['session_id'] ?? 0);
 
+        // Guru: koreksi hanya untuk ujian di mapel yang diampu
+        if (!Auth::examInScope($examIdPost)) {
+            Helper::setFlash('danger', 'Ujian itu tidak termasuk mapel yang Anda ampu.');
+            Helper::redirect('admin/grading.php');
+        }
+
         $session = Database::fetch(
             "SELECT * FROM exam_sessions WHERE id = ? AND tenant_id = ?",
             [$sessionId, $tenantId]
@@ -137,18 +143,39 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 $examId    = (int)($_GET['exam_id'] ?? 0);
 $sessionId = (int)($_GET['session_id'] ?? 0);
 
+// ── SCOPE PER-MAPEL (role guru) ───────────────────────────────────────
+$teacherSubs = Auth::teacherSubjectIds();
+$teacherIn   = ($teacherSubs !== null && !empty($teacherSubs)) ? implode(',', $teacherSubs) : null;
+
 // Hanya ujian yang memiliki soal essay
-$examsList = Database::fetchAll(
-    "SELECT DISTINCT e.id, e.title, e.token
-     FROM exams e
-     JOIN questions q ON q.bank_id = e.bank_id AND q.question_type = 'essay'
-     WHERE e.tenant_id = ?
-     ORDER BY e.id DESC",
-    [$tenantId]
-);
+if ($teacherIn !== null) {
+    $examsList = Database::fetchAll(
+        "SELECT DISTINCT e.id, e.title, e.token
+         FROM exams e
+         JOIN questions q ON q.bank_id = e.bank_id AND q.question_type = 'essay'
+         JOIN question_banks qb ON e.bank_id = qb.id
+         WHERE e.tenant_id = ? AND qb.subject_id IN ($teacherIn)
+         ORDER BY e.id DESC",
+        [$tenantId]
+    );
+} else {
+    $examsList = Database::fetchAll(
+        "SELECT DISTINCT e.id, e.title, e.token
+         FROM exams e
+         JOIN questions q ON q.bank_id = e.bank_id AND q.question_type = 'essay'
+         WHERE e.tenant_id = ?
+         ORDER BY e.id DESC",
+        [$tenantId]
+    );
+}
 
 if ($examId === 0 && !empty($examsList)) {
     $examId = (int)$examsList[0]['id'];
+}
+// Guru: jangan membuka koreksi ujian di luar mapelnya
+if ($examId > 0 && !Auth::examInScope($examId)) {
+    $examId = 0;
+    $sessionId = 0;
 }
 
 $selectedExam = null;

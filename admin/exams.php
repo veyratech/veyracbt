@@ -22,10 +22,23 @@ try {
     error_log('[exams-migration] ' . $e->getMessage());
 }
 
+// ── SCOPE PER-MAPEL (role guru) ───────────────────────────────────────
+// null  → admin/proktor (tanpa pembatasan)
+// array → guru hanya melihat/mengelola ujian di mapel yang diampu
+$teacherSubs = Auth::teacherSubjectIds();
+$teacherIn   = ($teacherSubs !== null && !empty($teacherSubs)) ? implode(',', $teacherSubs) : null;
+
 // Handle POST actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Helper::verifyCsrf();
     $action = $_POST['action'] ?? '';
+
+    // Guard: guru hanya boleh mengusik ujian di mapel yang diampu
+    $guardExamScope = function (int $examId) {
+        if (Auth::examInScope($examId)) return;
+        Helper::setFlash('danger', 'Jadwal ujian ini tidak termasuk mapel yang Anda ampu.');
+        Helper::redirect('admin/exams.php');
+    };
 
     if ($action === 'create' || $action === 'update') {
         $title = trim($_POST['title'] ?? '');
@@ -50,6 +63,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bankCheck = Database::fetch("SELECT id FROM question_banks WHERE id = ? AND tenant_id = ?", [$bankId, $tenantId]);
         if (!$bankCheck) {
             Helper::setFlash('danger', 'Bank soal tidak valid atau bukan milik sekolah Anda.');
+            Helper::redirect('admin/exams.php');
+        }
+        // Guru: bank soal harus di dalam mapel yang diampu
+        if (!Auth::bankInScope($bankId)) {
+            Helper::setFlash('danger', 'Bank soal itu tidak termasuk mapel yang Anda ampu.');
             Helper::redirect('admin/exams.php');
         }
 
@@ -87,6 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Helper::setFlash('success', "Jadwal ujian '{$title}' dengan Token [{$token}] berhasil dibuat.");
         } else {
             $id = (int)($_POST['id'] ?? 0);
+            $guardExamScope($id);
             Database::update('exams', $data, 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
             Helper::setFlash('success', "Jadwal ujian '{$title}' berhasil diperbarui.");
         }
@@ -94,6 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif ($action === 'toggle_active') {
         $id = (int)($_POST['id'] ?? 0);
+        $guardExamScope($id);
         $current = (int)Database::fetchColumn("SELECT is_active FROM exams WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
         Database::update('exams', ['is_active' => $current ? 0 : 1], 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
         Helper::setFlash('success', $current ? 'Jadwal ujian dinonaktifkan.' : 'Jadwal ujian diaktifkan kembali.');
@@ -101,6 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif ($action === 'regenerate_token') {
         $id = (int)($_POST['id'] ?? 0);
+        $guardExamScope($id);
         $newToken = Helper::generateToken(6);
         $updated = Database::update('exams', ['token' => $newToken], 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
         Helper::setFlash($updated ? 'success' : 'warning', $updated
@@ -110,12 +131,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif ($action === 'delete') {
         $id = (int)($_POST['id'] ?? 0);
+        $guardExamScope($id);
         Database::delete('exams', 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
         Helper::setFlash('success', 'Jadwal ujian berhasil dihapus.');
         Helper::redirect('admin/exams.php');
 
     } elseif ($action === 'make_susulan') {
         $id = (int)($_POST['id'] ?? 0);
+        // Operasi panitia: khusus admin sekolah
+        if ($user['role'] !== 'admin') {
+            Helper::setFlash('warning', 'Ujian susulan hanya dapat dibuat admin sekolah.');
+            Helper::redirect('admin/exams.php');
+        }
         $orig = Database::fetch("SELECT * FROM exams WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
         if (!$orig) {
             Helper::setFlash('danger', 'Ujian tidak ditemukan.');
@@ -153,6 +180,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif ($action === 'merge_susulan') {
         $id = (int)($_POST['id'] ?? 0);
+        // Operasi panitia: khusus admin sekolah
+        if ($user['role'] !== 'admin') {
+            Helper::setFlash('warning', 'Gabung nilai susulan hanya dapat dilakukan admin sekolah.');
+            Helper::redirect('admin/exams.php');
+        }
         $sus = Database::fetch("SELECT * FROM exams WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
         if (!$sus || (int)($sus['parent_exam_id'] ?? 0) <= 0) {
             Helper::setFlash('danger', 'Ujian ini bukan ujian susulan.');
@@ -224,6 +256,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif ($action === 'clear_all') {
         Helper::verifyCsrf();
+        // Operasi bahaya: khusus admin sekolah
+        if ($user['role'] !== 'admin') {
+            Helper::setFlash('warning', 'Hapus semua jadwal hanya dapat dilakukan admin sekolah.');
+            Helper::redirect('admin/exams.php');
+        }
         try {
             // Cascade: answers → sessions → broadcasts → exams
             Database::query("DELETE ea FROM exam_answers ea JOIN exam_sessions es ON ea.session_id = es.id WHERE es.tenant_id = ?", [$tenantId]);
@@ -240,16 +277,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Data untuk dropdown
-$banks = Database::fetchAll("SELECT * FROM question_banks WHERE tenant_id = ? ORDER BY title ASC", [$tenantId]);
+if ($teacherIn !== null) {
+    // Guru: hanya bank soal di mapel yang diampu
+    $banks = Database::fetchAll(
+        "SELECT qb.* FROM question_banks qb WHERE qb.tenant_id = ? AND qb.subject_id IN ($teacherIn) ORDER BY qb.title ASC",
+        [$tenantId]
+    );
+} else {
+    $banks = Database::fetchAll("SELECT * FROM question_banks WHERE tenant_id = ? ORDER BY title ASC", [$tenantId]);
+}
 $classes = Database::fetchAll("SELECT * FROM classes WHERE tenant_id = ? ORDER BY name ASC", [$tenantId]);
 
 // Search + Pagination
 $q = trim($_GET['q'] ?? '');
 $countParams = ['tenant_id' => $tenantId];
-$countSql = "SELECT COUNT(*) FROM exams WHERE tenant_id = :tenant_id";
+$countSql = "SELECT COUNT(*) FROM exams e JOIN question_banks qb ON e.bank_id = qb.id WHERE e.tenant_id = :tenant_id";
 if ($q !== '') {
-    $countSql .= " AND title LIKE :qt";
+    $countSql .= " AND e.title LIKE :qt";
     $countParams['qt'] = '%' . $q . '%';
+}
+if ($teacherIn !== null) {
+    $countSql .= " AND qb.subject_id IN ($teacherIn)";
 }
 $totalExams = (int)Database::fetchColumn($countSql, $countParams);
 $pg = Helper::paginate($totalExams, 15);
@@ -266,6 +314,9 @@ if ($q !== '') {
     $listSql .= " AND e.title LIKE :qt";
     $listParams['qt'] = '%' . $q . '%';
 }
+if ($teacherIn !== null) {
+    $listSql .= " AND qb.subject_id IN ($teacherIn)";
+}
 $listSql .= " ORDER BY e.id DESC LIMIT " . ((int)$pg['per_page']) . " OFFSET " . ((int)$pg['offset']);
 $exams = Database::fetchAll($listSql, $listParams);
 
@@ -276,6 +327,10 @@ if (isset($_GET['edit'])) {
         "SELECT * FROM exams WHERE id = ? AND tenant_id = ?",
         [(int)$_GET['edit'], $tenantId]
     );
+    // Guru: jangan membuka edit ujian di luar mapelnya
+    if ($editExam && !Auth::examInScope((int)$editExam['id'])) {
+        $editExam = null;
+    }
 }
 
 function dtLocal(?string $dt): string {
@@ -283,9 +338,17 @@ function dtLocal(?string $dt): string {
 }
 
 $nowStr = date('Y-m-d H:i:s');
-$liveExamsCnt = (int)Database::fetchColumn("SELECT COUNT(*) FROM exams WHERE tenant_id = ? AND is_active = 1 AND start_time <= ? AND end_time >= ?", [$tenantId, $nowStr, $nowStr]);
-$upcomingExamsCnt = (int)Database::fetchColumn("SELECT COUNT(*) FROM exams WHERE tenant_id = ? AND is_active = 1 AND start_time > ?", [$tenantId, $nowStr]);
-$totalSessionsCnt = (int)Database::fetchColumn("SELECT COUNT(*) FROM exam_sessions WHERE tenant_id = ?", [$tenantId]);
+$liveSql = "SELECT COUNT(*) FROM exams e JOIN question_banks qb ON e.bank_id = qb.id WHERE e.tenant_id = ? AND e.is_active = 1 AND e.start_time <= ? AND e.end_time >= ?";
+$upcSql  = "SELECT COUNT(*) FROM exams e JOIN question_banks qb ON e.bank_id = qb.id WHERE e.tenant_id = ? AND e.is_active = 1 AND e.start_time > ?";
+$sesSql  = "SELECT COUNT(*) FROM exam_sessions es JOIN exams e ON es.exam_id = e.id JOIN question_banks qb ON e.bank_id = qb.id WHERE es.tenant_id = ?";
+if ($teacherIn !== null) {
+    $liveSql .= " AND qb.subject_id IN ($teacherIn)";
+    $upcSql  .= " AND qb.subject_id IN ($teacherIn)";
+    $sesSql  .= " AND qb.subject_id IN ($teacherIn)";
+}
+$liveExamsCnt = (int)Database::fetchColumn($liveSql, [$tenantId, $nowStr, $nowStr]);
+$upcomingExamsCnt = (int)Database::fetchColumn($upcSql, [$tenantId, $nowStr]);
+$totalSessionsCnt = (int)Database::fetchColumn($sesSql, [$tenantId]);
 
 require_once __DIR__ . '/header.php';
 ?>

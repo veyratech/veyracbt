@@ -7,6 +7,12 @@
 $pageTitle = "Jenis Ujian";
 require_once __DIR__ . '/_bootstrap.php';
 
+// Data akademik: kelola jenis ujian khusus admin sekolah
+if ($user['role'] === 'teacher') {
+    Helper::setFlash('warning', 'Kelola jenis ujian hanya dapat diakses admin sekolah.');
+    Helper::redirect('admin/index.php');
+}
+
 // ── AUTO MIGRATION (pastikan tabel ada) ──────────────────────────────────────
 try {
     $exists = Database::fetch("SHOW TABLES LIKE 'exam_types'");

@@ -7,6 +7,12 @@
 $pageTitle = "Mata Pelajaran";
 require_once __DIR__ . '/_bootstrap.php';
 
+// Master data akademik: khusus admin sekolah (guru melihat mapel via penetapan "Mapel Diampu")
+if ($user['role'] === 'teacher') {
+    Helper::setFlash('warning', 'Kelola mata pelajaran hanya dapat diakses admin sekolah.');
+    Helper::redirect('admin/index.php');
+}
+
 // 1. Download Template Excel / CSV
 if (isset($_GET['template'])) {
     $tplHeader = ['kode', 'nama'];

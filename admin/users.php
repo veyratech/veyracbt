@@ -13,6 +13,29 @@ if ($user['role'] !== 'admin') {
 
 $currentUserId = (int)$user['id'];
 
+// Mapel untuk penetapan "Mapel Diampu" guru (role teacher)
+$allSubjects = Database::fetchAll(
+    "SELECT id, name FROM subjects WHERE tenant_id = ? ORDER BY name ASC",
+    [$tenantId]
+);
+$allSubjectIds = array_map('intval', array_column($allSubjects, 'id'));
+
+// Simpan/bersihkan penetapan mapel guru (fail-safe: tabel belum migrasi → abaikan)
+function syncTeacherSubjects(int $tenantId, int $userId, array $chosenSubjectIds, array $validSubjectIds): void {
+    if (empty($chosenSubjectIds) && !empty($validSubjectIds)) {
+        // tidak ada yang dipilih → bersihkan semua
+    }
+    try {
+        Database::query("DELETE FROM teacher_subjects WHERE user_id = ? AND tenant_id = ?", [$userId, $tenantId]);
+        $kept = array_values(array_intersect(array_map('intval', $chosenSubjectIds), $validSubjectIds));
+        foreach ($kept as $sid) {
+            Database::query("INSERT IGNORE INTO teacher_subjects (tenant_id, user_id, subject_id) VALUES (?, ?, ?)", [$tenantId, $userId, $sid]);
+        }
+    } catch (Throwable $e) {
+        error_log('[teacher-subjects] ' . $e->getMessage());
+    }
+}
+
 // 1. Download Template Excel / CSV
 if (isset($_GET['template'])) {
     $tplHeader = ['username', 'nama', 'role', 'password', 'email'];
@@ -76,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($exists) {
                 Helper::setFlash('danger', "Username '{$username}' sudah dipakai di sekolah ini.");
             } else {
-                Database::insert('users', [
+                $newUserId = Database::insert('users', [
                     'tenant_id' => $tenantId,
                     'username'  => $username,
                     'password'  => password_hash($password, PASSWORD_BCRYPT),
@@ -85,6 +108,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'email'     => $email !== '' ? $email : null,
                     'is_active' => 1
                 ]);
+                // Tetapkan mapel yang diampu (hanya bermakna untuk role guru)
+                if ($role === 'teacher') {
+                    syncTeacherSubjects($tenantId, $newUserId, array_map('intval', (array)($_POST['subjects'] ?? [])), $allSubjectIds);
+                }
                 Helper::setFlash('success', "Akun '{$name}' ({$username}) berhasil dibuat dengan role {$role}.");
             }
         }
@@ -114,6 +141,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $data['password'] = password_hash($newPassword, PASSWORD_BCRYPT);
             }
             Database::update('users', $data, 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
+            // Sinkronkan mapel yang diampu: guru → simpan centang; non-guru → bersihkan
+            if ($role === 'teacher') {
+                syncTeacherSubjects($tenantId, $id, array_map('intval', (array)($_POST['subjects'] ?? [])), $allSubjectIds);
+            } else {
+                syncTeacherSubjects($tenantId, $id, [], $allSubjectIds);
+            }
             Helper::setFlash('success', "Akun '{$name}' berhasil diperbarui.");
         }
         Helper::redirect('admin/users.php');
@@ -282,6 +315,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Helper::setFlash('danger', 'Anda tidak dapat menghapus akun Anda sendiri.');
         } else {
             Database::delete('users', 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
+            try {
+                Database::query("DELETE FROM teacher_subjects WHERE user_id = ? AND tenant_id = ?", [$id, $tenantId]);
+            } catch (Throwable $e) {
+                error_log('[teacher-subjects] ' . $e->getMessage());
+            }
             Helper::setFlash('success', 'Akun berhasil dihapus.');
         }
         Helper::redirect('admin/users.php');
@@ -336,6 +374,38 @@ if (isset($_GET['edit'])) {
         "SELECT * FROM users WHERE id = ? AND tenant_id = ?",
         [(int)$_GET['edit'], $tenantId]
     );
+}
+
+// Mapel yang diampu per akun (untuk kolom tabel & form edit)
+$assignedSubjects = [];
+try {
+    $assignedSubjects = Database::fetchAll(
+        "SELECT ts.user_id, s.name
+         FROM teacher_subjects ts
+         JOIN subjects s ON ts.subject_id = s.id
+         WHERE ts.tenant_id = ?
+         ORDER BY s.name ASC",
+        [$tenantId]
+    );
+    $byUser = [];
+    foreach ($assignedSubjects as $row) {
+        $byUser[(int)$row['user_id']][] = $row['name'];
+    }
+    $assignedSubjects = $byUser;
+} catch (Throwable $e) {
+    $assignedSubjects = [];
+}
+$editSubjectIds = [];
+if (!empty($editUser)) {
+    try {
+        $rows = Database::fetchAll(
+            "SELECT subject_id FROM teacher_subjects WHERE user_id = ? AND tenant_id = ?",
+            [(int)$editUser['id'], $tenantId]
+        );
+        $editSubjectIds = array_map('intval', array_column($rows, 'subject_id'));
+    } catch (Throwable $e) {
+        $editSubjectIds = [];
+    }
 }
 
 require_once __DIR__ . '/header.php';
@@ -417,6 +487,7 @@ require_once __DIR__ . '/header.php';
                             <th>Nama Lengkap</th>
                             <th>Email</th>
                             <th>Role</th>
+                            <th>Mapel Diampu</th>
                             <th>Status</th>
                             <th style="text-align: right;">Aksi</th>
                         </tr>
@@ -440,6 +511,18 @@ require_once __DIR__ . '/header.php';
                                         <span class="badge badge-neutral">Guru</span>
                                     <?php else: ?>
                                         <span class="badge badge-warning">Proktor</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ($u['role'] === 'teacher'): ?>
+                                        <?php $uSubs = $assignedSubjects[(int)$u['id']] ?? []; ?>
+                                        <?php if ($uSubs): ?>
+                                            <?= htmlspecialchars(implode(', ', $uSubs)) ?>
+                                        <?php else: ?>
+                                            <span style="color:#b45309;font-size:11.5px;font-weight:600" title="Guru ini belum ditetapkan mapel — klik Edit">Belum ditetapkan</span>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <span style="color:var(--text-muted)">—</span>
                                     <?php endif; ?>
                                 </td>
                                 <td>
@@ -494,6 +577,21 @@ require_once __DIR__ . '/header.php';
                             <option value="proctor">Proktor</option>
                             <option value="admin">Admin Sekolah</option>
                         </select>
+                    </div>
+                </div>
+                <div class="form-group" data-subject-picker>
+                    <label class="form-label">Mapel Diampu <span style="font-weight:400;color:var(--text-muted)"> (role Guru — guru hanya melihat data mapel yang dicentang)</span></label>
+                    <div style="display:flex;flex-wrap:wrap;gap:2px;max-height:130px;overflow:auto;padding:10px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc)">
+                        <?php if ($allSubjects): ?>
+                            <?php foreach ($allSubjects as $as): ?>
+                                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer;margin:3px 10px 3px 0;">
+                                    <input type="checkbox" name="subjects[]" value="<?= (int)$as['id'] ?>" style="accent-color:#4F46E5;">
+                                    <?= htmlspecialchars($as['name']) ?>
+                                </label>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <span style="font-size:12px;color:var(--text-muted)">Belum ada mapel — buat dulu di menu Mapel.</span>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="form-group">
@@ -551,6 +649,21 @@ require_once __DIR__ . '/header.php';
                     <div class="form-group">
                         <label class="form-label">Email (Opsional)</label>
                         <input type="email" name="email" class="form-control" value="<?= htmlspecialchars($editUser['email'] ?? '') ?>">
+                    </div>
+                </div>
+                <div class="form-group" data-subject-picker style="<?= ($editUser['role'] ?? 'teacher') === 'teacher' ? '' : 'display:none' ?>">
+                    <label class="form-label">Mapel Diampu <span style="font-weight:400;color:var(--text-muted)"> (role Guru — guru hanya melihat data mapel yang dicentang)</span></label>
+                    <div style="display:flex;flex-wrap:wrap;gap:2px;max-height:130px;overflow:auto;padding:10px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc)">
+                        <?php if ($allSubjects): ?>
+                            <?php foreach ($allSubjects as $as): ?>
+                                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer;margin:3px 10px 3px 0;">
+                                    <input type="checkbox" name="subjects[]" value="<?= (int)$as['id'] ?>" style="accent-color:#4F46E5;" <?= in_array((int)$as['id'], $editSubjectIds, true) ? 'checked' : '' ?>>
+                                    <?= htmlspecialchars($as['name']) ?>
+                                </label>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <span style="font-size:12px;color:var(--text-muted)">Belum ada mapel — buat dulu di menu Mapel.</span>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="form-group">
@@ -655,6 +768,20 @@ require_once __DIR__ . '/header.php';
                 btn.textContent = 'Mulai Impor File';
             });
     }, false);
+})();
+</script>
+<script>
+// Tampilkan/d Sembunyikan "Mapel Diampu" sesuai role yang dipilih (hanya role Guru)
+(function(){
+    function syncPicker(sel){
+        var form = sel.closest('form');
+        var picker = form ? form.querySelector('[data-subject-picker]') : null;
+        if (picker) picker.style.display = (sel.value === 'teacher') ? '' : 'none';
+    }
+    document.querySelectorAll('select[name="role"]').forEach(function(sel){
+        syncPicker(sel); // set awal sesuai value terpilih
+        sel.addEventListener('change', function(){ syncPicker(sel); });
+    });
 })();
 </script>
 

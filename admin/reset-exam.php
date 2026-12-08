@@ -10,6 +10,12 @@
 $pageTitle = "Reset Data Ujian";
 require_once __DIR__ . '/_bootstrap.php';
 
+// Reset = operasi panitia: khusus admin sekolah
+if ($user['role'] !== 'admin') {
+    Helper::setFlash('warning', 'Reset data ujian hanya dapat dilakukan admin sekolah.');
+    Helper::redirect('admin/index.php');
+}
+
 // ── POST ACTIONS ──────────────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Helper::verifyCsrf();

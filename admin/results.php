@@ -8,8 +8,24 @@ require_once __DIR__ . '/_bootstrap.php';
 
 $examId = (int)($_GET['exam_id'] ?? 0);
 
+// ── SCOPE PER-MAPEL (role guru) ───────────────────────────────────────
+// Guru hanya melihat rekap ujian di mapel yang diampu.
+$teacherSubs = Auth::teacherSubjectIds();
+$teacherIn   = ($teacherSubs !== null && !empty($teacherSubs)) ? implode(',', $teacherSubs) : null;
+
 // Daftar ujian untuk filter
-$examsList = Database::fetchAll("SELECT id, title, token FROM exams WHERE tenant_id = ? ORDER BY id DESC", [$tenantId]);
+if ($teacherIn !== null) {
+    $examsList = Database::fetchAll(
+        "SELECT e.id, e.title, e.token
+         FROM exams e
+         JOIN question_banks qb ON e.bank_id = qb.id
+         WHERE e.tenant_id = ? AND qb.subject_id IN ($teacherIn)
+         ORDER BY e.id DESC",
+        [$tenantId]
+    );
+} else {
+    $examsList = Database::fetchAll("SELECT id, title, token FROM exams WHERE tenant_id = ? ORDER BY id DESC", [$tenantId]);
+}
 
 if ($examId === 0 && !empty($examsList)) {
     $examId = (int)$examsList[0]['id'];
@@ -23,6 +39,12 @@ $selectedExam = Database::fetch(
      WHERE e.id = ? AND e.tenant_id = ?",
     [$examId, $tenantId]
 );
+// Guru: jangan membuka rekap ujian di luar mapel yang diampu
+if ($selectedExam && !Auth::examInScope((int)$selectedExam['id'])) {
+    $selectedExam = null;
+    $examId = 0;
+    if (!empty($examsList)) $examId = (int)$examsList[0]['id'];
+}
 
 $results = [];
 $avgScore = 0.0;

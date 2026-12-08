@@ -22,6 +22,12 @@ if (!$bank) {
     Helper::redirect('admin/question-banks.php');
 }
 
+// Guru: hanya boleh membuka bank soal di mapel yang diampu
+if (!Auth::bankInScope($bankId)) {
+    Helper::setFlash('danger', 'Bank soal itu bukan milik mapel yang Anda ampu.');
+    Helper::redirect('admin/question-banks.php');
+}
+
 // Auto-migration kolom question_audio, audio_play_limit, question_video jika belum ada
 try {
     $hasAudioCol = Database::fetch("SHOW COLUMNS FROM questions LIKE 'question_audio'");

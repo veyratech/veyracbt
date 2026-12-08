@@ -18,6 +18,7 @@ $school = Tenant::get();
 $currentPage = basename($_SERVER['PHP_SELF']);
 $flash = Helper::getFlash();
 $isAdmin = ($user['role'] === 'admin');
+$isTeacher = ($user['role'] === 'teacher');
 
 // Inisial nama user untuk avatar Cathy Murray style
 $nameParts = explode(' ', trim((string)($user['name'] ?? '')));
@@ -980,6 +981,7 @@ if (!$schoolInitials) {
                     </div>
                 </a>
 
+                <?php if (!$isTeacher): ?>
                 <a href="monitor.php" class="fan-nav-item <?= $currentPage === 'monitor.php' ? 'active' : '' ?>">
                     <div class="fan-nav-content">
                         <svg class="fan-nav-svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -996,6 +998,7 @@ if (!$schoolInitials) {
                         <span>Reset Ujian</span>
                     </div>
                 </a>
+                <?php endif; ?>
 
                 <a href="results.php" class="fan-nav-item <?= $currentPage === 'results.php' ? 'active' : '' ?>">
                     <div class="fan-nav-content">
@@ -1034,6 +1037,7 @@ if (!$schoolInitials) {
                     </div>
                 </a>
 
+                <?php if (!$isTeacher): ?>
                 <a href="subjects.php" class="fan-nav-item <?= $currentPage === 'subjects.php' ? 'active' : '' ?>">
                     <div class="fan-nav-content">
                         <svg class="fan-nav-svg" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
@@ -1047,6 +1051,7 @@ if (!$schoolInitials) {
                         <span>Jenis Ujian</span>
                     </div>
                 </a>
+                <?php endif; ?>
 
                 <div class="fan-nav-section-label">Dokumen &amp; Cetak</div>
 
@@ -1064,12 +1069,14 @@ if (!$schoolInitials) {
                     </div>
                 </a>
 
+                <?php if (!$isTeacher): ?>
                 <a href="bau.php" target="_blank" class="fan-nav-item <?= $currentPage === 'bau.php' ? 'active' : '' ?>">
                     <div class="fan-nav-content">
                         <svg class="fan-nav-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
                         <span>Berita Acara ↗</span>
                     </div>
                 </a>
+                <?php endif; ?>
 
                 <?php if ($isAdmin): ?>
                     <div class="fan-nav-section-label">Pengaturan</div>
