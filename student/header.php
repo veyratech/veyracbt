@@ -131,6 +131,30 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
     </style>
 </head>
 <body<?= $pageKey === 'exam' ? ' class="exam-mode"' : '' ?>>
+<?php if ($pageKey !== 'exam'): ?>
+<!-- ── SPLASH IN-APP: hanya tampil saat aplikasi PWA dibuka (standalone) ── -->
+<div id="appSplash" style="position:fixed;inset:0;z-index:99999;background:#F6F7FB;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease;">
+    <img src="../logo.php" alt="" style="width:92px;height:92px;object-fit:contain;border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(16,24,40,.10);">
+    <div style="font-size:15px;font-weight:800;color:#111827;font-family:Inter,system-ui,sans-serif;letter-spacing:-.2px;text-align:center;max-width:80%;"><?= htmlspecialchars($school['name'] ?? 'CBT Online') ?></div>
+    <div style="font-size:11px;font-weight:600;color:#9CA3AF;">Memuat Portal Ujian&hellip;</div>
+    <div style="width:26px;height:26px;border:3px solid #E0E7FF;border-top-color:#4F46E5;border-radius:50%;animation:asSpin .8s linear infinite;"></div>
+</div>
+<style>@keyframes asSpin{to{transform:rotate(360deg)}}</style>
+<script>
+(function () {
+    'use strict';
+    // Hanya untuk aplikasi terinstall (display-mode: standalone)
+    if (!window.matchMedia || !matchMedia('(display-mode: standalone)').matches) return;
+    var sp = document.getElementById('appSplash');
+    if (!sp) return;
+    sp.style.display = 'flex';
+    setTimeout(function () {
+        sp.style.opacity = '0';
+        setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 500);
+    }, 1200);
+})();
+</script>
+<?php endif; ?>
 <?php if ($pageKey !== 'exam'): /* Mode ujian: tanpa sidebar & topbar agar fokus penuh */ ?>
 
 <div class="sb-overlay" id="sbOverlay"></div>

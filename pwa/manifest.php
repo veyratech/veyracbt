@@ -75,4 +75,11 @@ echo json_encode([
     'lang'             => 'id',
     'categories'       => ['education', 'productivity'],
     'icons'            => $icons,
+    // Splash saat aplikasi dibuka (Chrome Android 110+)
+    'splash_screen'    => [
+        'image'            => $base . '/pwa/splash.php',
+        'image_width'      => 1080,
+        'image_height'     => 1920,
+        'background_color' => '#F6F7FB',
+    ],
 ], JSON_UNESCAPED_UNICODE), "\n";
