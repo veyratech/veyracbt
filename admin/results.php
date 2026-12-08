@@ -398,7 +398,7 @@ require_once __DIR__ . '/header.php';
                                 <th>Belum Dinilai</th>
                                 <th>Waktu Selesai</th>
                                 <th style="text-align: right;">Nilai Akhir</th>
-                                <th style="text-align: center; width: 110px;">Aksi</th>
+                                <th style="text-align: center; width: 170px;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -431,7 +431,10 @@ require_once __DIR__ . '/header.php';
                                             <?= number_format($r['score'], 1) ?>
                                         </b>
                                     </td>
-                                    <td style="text-align: center;">
+                                    <td style="text-align: center; white-space: nowrap;">
+                                        <a href="answers-view.php?exam_id=<?= (int)$examId ?>&session_id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-outline" style="font-size: 11px; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="Lihat Detail Jawaban Siswa">
+                                            <span>&#128269; Jawaban</span>
+                                        </a>
                                         <a href="student-transcript.php?student_id=<?= (int)$r['student_id'] ?>" target="_blank" class="btn btn-sm btn-outline" style="font-size: 11px; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="Cetak Transkrip Rapor Nilai Siswa">
                                             <span>&#128196; Transkrip</span>
                                         </a>
