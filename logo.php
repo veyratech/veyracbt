@@ -18,13 +18,30 @@
 require_once __DIR__ . '/core/Database.php';
 require_once __DIR__ . '/core/Tenant.php';
 
-// ── Tentukan tenant: dari sesi aktif (admin/guru/siswa), fallback tenant pertama
+// ── Tentukan tenant: ?t=<id> (scope cache per tenant) → sesi aktif → tenant pertama
+// Param ?t dipakai oleh link PWA/header agar cache browser (max-age 1 jam)
+// tidak menyilangkan logo antar sekolah: /logo.php?t=2 ≠ /logo.php?t=5.
 $tenantId = 0;
-try {
-    $t = Tenant::get();
-    $tenantId = (int)($t['id'] ?? 0);
-} catch (Throwable $e) {
-    $tenantId = 0;
+if (isset($_GET['t'])) {
+    $req = (int)$_GET['t'];
+    if ($req > 0) {
+        try {
+            $ok = Database::fetchColumn("SELECT COUNT(*) FROM tenants WHERE id = ? AND is_active = 1", [$req]);
+            if ((int)$ok > 0) {
+                $tenantId = $req;
+            }
+        } catch (Throwable $e) {
+            $tenantId = 0;
+        }
+    }
+}
+if ($tenantId <= 0) {
+    try {
+        $t = Tenant::get();
+        $tenantId = (int)($t['id'] ?? 0);
+    } catch (Throwable $e) {
+        $tenantId = 0;
+    }
 }
 if ($tenantId <= 0) {
     $first = Database::fetchColumn("SELECT MIN(id) FROM tenants");

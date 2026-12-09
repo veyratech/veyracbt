@@ -1,0 +1,117 @@
+# RUNBOOK White-Label & Skalabilitas — CBT Online (M1)
+
+> Status: siap eksekusi. Bagian **Kode** sudah masuk repo (commit M1).
+> Bagian **cPanel / DNS / Cloudflare** dilakukan manual di hosting.
+> Ganti `<DOMAIN>` dengan domain live CBT (mis. `cbtonline.id`).
+
+---
+
+## 1. Apa yang Sudah Siap di Kode (M1)
+
+| Komponen | Status | Keterangan |
+|---|---|---|
+| Resolver subdomain | ✅ | `Tenant::init()` — GET param → sesi → cookie `veyra_cbt_school` → label subdomain host |
+| Rewrite wildcard | ✅ | `.htaccess` baris 40: `*.<DOMAIN>` (file fisik tak ada) → `index.php` |
+| Proxy logo publik | ✅ | `logo.php?t=<tenant_id>` — `?t=` meng-scope cache browser per sekolah (max-age 1 jam) |
+| PWA per sekolah | ✅ | `pwa/manifest.php` + `pwa/splash.php` — nama, logo, **theme_color**, splash dinamis (GD) mengikuti tenant aktif |
+| Warna brand per sekolah | ✅ | Kolom `tenants.theme_color` (migrasi otomatis idempoten, `Helper::ensureTenantThemeColumn()`) |
+| Form warna brand | ✅ | Superadmin → Data Tenant (tambah/edit) + Admin Sekolah → Pengaturan Sekolah (dengan pratinjau) |
+| Halaman siswa + login | ✅ | Sidebar, gradien, tombol, splash in-app, meta `theme-color` mengikuti warna sekolah (fallback biru platform `#0b63e5`) |
+| Retensi video | ✅ | `bin/cleanup-video.php` (7 hari) — **belum terdaftar di cron live** (lihat §6) |
+
+Kebijakan warna: sekolah tanpa `theme_color` selalu memakai warna biru platform — tidak ada yang rusak jika field dikosongkan.
+
+---
+
+## 2. Ceklist Menambah Sekolah Baru (per tenant)
+
+1. **Superadmin** (`<DOMAIN>/superadmin/tenants.php`): *Tambah Sekolah Baru*
+   - Isi nama, kode, **subdomain** (huruf kecil + strip), paket, kuota, akun admin pertama.
+   - (Opsional) **Warna Brand Sekolah** — hex `#RRGGBB` sesuai identitas sekolah.
+2. **cPanel → Subdomains**: buat subdomain yang sama (`<subdomain>.<DOMAIN>`).
+   - AutoSSL biasanya menerbitkan sertifikat per subdomain otomatis (tunggu ±15 menit, cek di *Domains → SSL*).
+3. **Smoke test** (ganti `<sub>` dengan subdomain-nya):
+   ```
+   https://<sub>.<DOMAIN>/student/login.php          → halaman login + warna brand sekolah
+   https://<sub>.<DOMAIN>/pwa/manifest.php           → JSON: name + theme_color + logo.php?t=<id>
+   https://<sub>.<DOMAIN>/pwa/splash.php?id=<id>     → PNG 1080x1920, aksen warna brand
+   https://<sub>.<DOMAIN>/logo.php?t=<id>            → logo sekolah (atau fallback logo platform)
+   ```
+4. Login siswa pertama lewat subdomain → ikon PWA & splash ter-branding sekolah.
+
+> Catatan: tenant dengan subdomain sama akan di-resolve di **semua** domain yang label pertamanya cocok
+> (lihat §4 — jaga keunikan label antar domain).
+
+---
+
+## 3. Wildcard DNS (opsional, untuk subdomain yang belum dibuat di cPanel)
+
+Agar subdomain baru langsung ter-serve Apache tanpa menunggu *cPanel → Subdomains*:
+
+- **cPanel → Zone Editor → `<DOMAIN>`**: tambahkan record `A` dengan host `*` → IP server.
+- Atau **Cloudflare** (§5): type `A`, name `*.<DOMAIN>`, proxy ON/OFF bebas.
+- Apache vhost akun cPanel tetap melayani host tak dikenal di IP itu (default vhost), jadi `.htaccess`
+  wildcard rewrite menangani sisanya.
+- Batas: wildcard DNS **tidak** mengcover sertifikat SSL per-subdomain — tetap perlu buat subdomain
+  di cPanel agar AutoSSL menerbitkan sertifikatnya (atau gunakan sertifikat wildcard, §4).
+
+---
+
+## 4. Domain Kustom Sekolah (CNAME / A record)
+
+Untuk sekolah yang ingin memakai domainnya sendiri (mis. `ujian.smasekolah.sch.id`):
+
+1. Di DNS sekolah: `CNAME ujian → <DOMAIN>` (atau `A` apex ke IP server — apex tak bisa CNAME,
+   pakai A/ALIAS tergantung provider DNS-nya).
+2. **cPanel → Domains** (bukan Subdomains): tambahkan host `ujian.smasekolah.sch.id` → docroot akun.
+   AutoSSL menerbitkan sertifikat per hostname.
+3. Di **Superadmin**, isi field *Subdomain* tenant dengan label pertama domain kustom (mis. `ujian`).
+   Resolver CBT memakai label pertama `HTTP_HOST`, jadi hostname itu akan teresolusi ke tenant-nya.
+   - ⚠️ Label harus **unik antar semua sekolah** (`ujian` dipakai 2 sekolah = tabrakan).
+   - Selalu ada fallback: link berisi `?code=XXX` / cookie `veyra_cbt_school` bekerja di host apa pun.
+4. Alternatif tanpa menambah domain di cPanel: minta sekolah memakai **subdomain di domain CBT**
+   (jalur §2) — lebih murah, SSL otomatis, tanpa sentuhan hosting sekolah.
+
+---
+
+## 5. Cloudflare (CDN + DNS)
+
+Tujuan: kecepatan siswa di seluruh Indonesia + proteksi dasar. Konfigurasi:
+
+1. Add site `<DOMAIN>` ke Cloudflare (DNS mode Full/Full(strict) setelah A `*` & apex diarahkan ke server).
+2. **Page Rules / Cache Rules — BYPASS untuk route dinamis** (wajib, jangan di-cache panjang):
+   - `*<DOMAIN>/pwa/manifest.php` → Cache Eligibility: **Bypass** (atau Edge TTL 0).
+   - `*<DOMAIN>/pwa/splash.php*` → Bypass (dinamis per tenant).
+   - `*<DOMAIN>/logo.php*` → Edge TTL **5 menit** sudah cukup (`?t=` meng-scope per tenant).
+   - Route `*/index.php*`, `*/student/*`, `*/admin/*`, `*/api/*` tidak di-cache (dynamic by default).
+3. **Aset statis boleh di-cache**: `assets/css/*`, `assets/js/*`, `pwa/icon-*.png` —
+   Cache Rules: Cache Everything, Edge TTL 4 jam, Browser TTL 1 hari.
+4. Aktifkan: **Always Use HTTPS**, **Brotli** (atau Auto Minify), **Arbitrary Mitigation**.
+5. Setelah pindah DNS, hapus record DNS lama di cPanel (biar tunggal sumber) — atau biarkan cPanel
+   DNS aktif dan Cloudflare hanya untuk zone tambahan; yang penting **satu** resolver jadi sumber utama.
+
+> Catatan OPcache server tetap berlaku di sisi Apache — Cloudflare tidak mengganti itu.
+
+---
+
+## 6. Kuota Storage & Retensi Video
+
+- cPanel → *Metrics → Disk Usage / Quota*: pantau pemakaian; set quota dengan margin
+  (mis. 2–5× estimasi pemakaian video).
+- Video proctoring tersimpan chunked dan **dibersihkan otomatis 7 hari** oleh `bin/cleanup-video.php`.
+- **Daftarkan cron live (belum dilakukan)** — cPanel → Cron Jobs:
+  ```
+  */30 * * * *  /home/<USER>/bin/cleanup-video.php >> /home/<USER>/storage/logs/cleanup-video.log 2>&1
+  ```
+  (ganti `<USER>` dengan username akun cPanel; pastikan path `bin/` berada di docroot
+  `public_html/cbtonline/bin` bila proyek di-subfolder).
+
+---
+
+## 7. Tindakan Pendek Secepatnya (pre-launch)
+
+1. `git pull --ff-only` di docroot live → ambil commit video MVP `9463d75` **dan** commit M1 ini.
+2. Clear OPcache (cPanel → *MultiPHP INI Editor / OPcache reset* atau restart PHP di cPanel).
+3. Jalankan sekali manual untuk uji: `php bin/cleanup-video.php` (di SSH cPanel).
+4. Daftarkan cron retensi (§6).
+5. Smoke test satu subdomain sekolah sesuai §2.3.

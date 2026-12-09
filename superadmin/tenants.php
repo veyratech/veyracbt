@@ -117,6 +117,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $adminUser = trim($_POST['admin_username'] ?? '');
         $adminPass = trim($_POST['admin_password'] ?? '');
         $adminName = trim($_POST['admin_name'] ?? "");
+        // Warna brand sekolah (white-label) — opsional; kosong/invalid = null (pakai warna platform)
+        $themeColor = strtolower(trim($_POST['theme_color'] ?? ''));
+        if ($themeColor !== '' && $themeColor[0] !== '#') { $themeColor = '#' . $themeColor; }
+        if (!preg_match('/^#[0-9a-f]{6}$/', $themeColor)) { $themeColor = ''; }
 
         if (empty($adminPass)) {
             Helper::setFlash('danger', 'Kata sandi admin tenant wajib diisi.');
@@ -144,6 +148,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'phone'         => $phone,
                 'package'       => $package,
                 'student_quota' => $quota,
+                'theme_color'   => $themeColor !== '' ? $themeColor : null,
                 'is_active'     => 1
             ]);
 
@@ -169,12 +174,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $package = in_array($_POST['package'] ?? '', ['basic', 'pro', 'enterprise']) ? $_POST['package'] : 'pro';
         $quota = max(10, (int)($_POST['student_quota'] ?? 500));
         $isActive = isset($_POST['is_active']) ? 1 : 0;
+        // Warna brand sekolah — field selalu dikirim dari modal edit; kosong = hapus warna (pakai platform)
+        $themeColor = strtolower(trim($_POST['theme_color'] ?? ''));
+        if ($themeColor !== '' && $themeColor[0] !== '#') { $themeColor = '#' . $themeColor; }
+        if (!preg_match('/^#[0-9a-f]{6}$/', $themeColor)) { $themeColor = ''; }
 
         if ($id > 0 && !empty($name)) {
             Database::update('tenants', [
                 'name'          => $name,
                 'package'       => $package,
                 'student_quota' => $quota,
+                'theme_color'   => $themeColor !== '' ? $themeColor : null,
                 'is_active'     => $isActive
             ], 'id = :id', ['id' => $id]);
             Helper::setFlash('success', "Tenant '{$name}' berhasil diperbarui.");
@@ -238,6 +248,22 @@ document.addEventListener('DOMContentLoaded', function() {
         var addModal = document.getElementById('modalAddTenant');
         if (addModal) addModal.classList.add('show');
     }
+
+    // Sinkronisasi color picker ↔ input teks untuk warna brand sekolah
+    function syncColorPair(pickerId, textId) {
+        var p = document.getElementById(pickerId);
+        var t = document.getElementById(textId);
+        if (!p || !t) return;
+        p.addEventListener('input', function() { t.value = p.value; });
+        t.addEventListener('input', function() {
+            var v = t.value.trim();
+            if (/^#?[0-9a-f]{6}$/i.test(v)) {
+                p.value = (v[0] === '#' ? v : '#' + v).toLowerCase();
+            }
+        });
+    }
+    syncColorPair('addThemeColorPicker', 'addThemeColorText');
+    syncColorPair('editThemeColorPicker', 'editThemeColorText');
 });
 </script>
 
@@ -279,6 +305,12 @@ document.addEventListener('DOMContentLoaded', function() {
                                  <div style="font-size: 11px; color: var(--text-muted);">
                                      Kode: <code><?= htmlspecialchars($t['code']) ?></code> | Slug: <code><?= htmlspecialchars($t['slug']) ?></code>
                                  </div>
+                                 <?php if (!empty($t['theme_color'])): ?>
+                                     <span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--text-muted);margin-top:3px;font-family:monospace;">
+                                         <span style="width:11px;height:11px;border-radius:50%;background:<?= htmlspecialchars($t['theme_color']) ?>;display:inline-block;border:1px solid var(--border);"></span>
+                                         <?= htmlspecialchars($t['theme_color']) ?>
+                                     </span>
+                                 <?php endif; ?>
                              </td>
                              <td>
                                  <?php if (!empty($t['subdomain'])): ?>
@@ -380,6 +412,17 @@ document.addEventListener('DOMContentLoaded', function() {
                     <input type="text" name="subdomain" class="form-control" placeholder="Contoh: sman-1">
                     <div class="subdomain-hint" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
                         Akses via <code>sman-1.localhost/cbtonline</code>. Hanya huruf kecil, angka, dan strip.
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Warna Brand Sekolah <span style="font-weight: 400; color: var(--text-muted);">(white-label, opsional)</span></label>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="color" id="addThemeColorPicker" value="#0b63e5" style="width: 48px; height: 40px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer;">
+                        <input type="text" name="theme_color" id="addThemeColorText" class="form-control" placeholder="#RRGGBB — kosongkan untuk warna platform" maxlength="7" style="max-width: 220px; font-family: monospace;">
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                        Warna yang dipakai portal siswa, halaman login, dan PWA sekolah ini. Biarkan kosong untuk memakai warna biru platform.
                     </div>
                 </div>
 
@@ -489,6 +532,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="form-group">
                         <label class="form-label">Batas Kuota Siswa</label>
                         <input type="number" name="student_quota" class="form-control" value="<?= (int)($editTenant['student_quota'] ?? 500) ?>" min="10" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Warna Brand Sekolah <span style="font-weight: 400; color: var(--text-muted);">(white-label, opsional)</span></label>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="color" id="editThemeColorPicker" value="<?= htmlspecialchars($editTenant['theme_color'] ?? '') !== '' ? htmlspecialchars($editTenant['theme_color']) : '#0b63e5' ?>" style="width: 48px; height: 40px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer;">
+                        <input type="text" name="theme_color" id="editThemeColorText" class="form-control" value="<?= htmlspecialchars($editTenant['theme_color'] ?? '') ?>" placeholder="#RRGGBB — kosongkan untuk warna platform" maxlength="7" style="max-width: 220px; font-family: monospace;">
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                        <?= empty($editTenant['theme_color']) ? 'Sekarang memakai warna biru platform.' : 'Sekarang memakai warna brand sekolah (portal siswa, login, PWA).' ?> Kosongkan field di atas untuk kembali ke warna platform.
                     </div>
                 </div>
                 <div class="form-group">

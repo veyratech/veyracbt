@@ -53,6 +53,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+// White-label: warna brand sekolah aktif (subdomain / cookie / sesi).
+// Seluruh gradien & aksen halaman login mengikuti warna ini;
+// sekolah tanpa theme_color tetap pakai biru platform.
+$loginTenant = Tenant::get();
+$loginBrand     = Helper::normalizeBrandColor((string)($loginTenant['theme_color'] ?? ''));
+$loginBrandSoft = Helper::tintHex($loginBrand, 0.35);
+$loginBrandHover = Helper::shadeHex($loginBrand, 0.78);
+$loginBrandMid    = Helper::shadeHex($loginBrand, 0.65);
+$loginBrandDeep   = Helper::shadeHex($loginBrand, 0.5);
+$loginBrandLight  = Helper::tintHex($loginBrand, 0.9);
+$loginBrandRgba   = Helper::hexToRgba($loginBrand, 0.25);
+$loginBrandRgba2  = Helper::hexToRgba($loginBrand, 0.2);
+$loginBrandShadow = Helper::hexToRgba($loginBrand, 0.3);
+$loginBrandShadowHover = Helper::hexToRgba($loginBrand, 0.4);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -60,22 +75,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta name="theme-color" content="<?= $loginBrand ?>">
 <title>Login Siswa | Veyra CBT Online</title>
 <link rel="icon" href="../pwa/icon-192.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--primary-blue:#0b63e5;--primary-hover:#084fc2;--primary-light:#eaf2fd;--navy-dark:#072559;--text-heading:#102a43;--text-body:#627d98;--text-muted:#829ab1;--border-line:#dbe2ea;--border-focus:#0b63e5;}
+:root{--primary-blue:<?= $loginBrand ?>;--primary-hover:<?= $loginBrandHover ?>;--primary-light:<?= $loginBrandLight ?>;--navy-dark:#072559;--text-heading:#102a43;--text-body:#627d98;--text-muted:#829ab1;--border-line:#dbe2ea;--border-focus:<?= $loginBrand ?>;}
 html[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--text-heading:#f1f5f9;--text-body:#94a3b8;--border-line:#334155;}
 *{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 75% 20%,#3b82f6 0%,#1d4ed8 35%,#1e40af 70%,#1e3a8a 100%);position:relative;overflow:hidden;color:#1e293b;}
+body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 75% 20%,<?= $loginBrandSoft ?> 0%,<?= $loginBrand ?> 35%,<?= $loginBrandMid ?> 70%,<?= $loginBrandDeep ?> 100%);position:relative;overflow:hidden;color:#1e293b;}
 
 /* ── SPLASH SCREEN ─────────────────────────── */
-.splash-screen{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0b63e5 0%,#0ea5e9 50%,#0369a1 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease,visibility .6s ease;}
+.splash-screen{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,<?= $loginBrand ?> 0%,<?= Helper::shadeHex($loginBrand, 0.85) ?> 50%,<?= $loginBrandMid ?> 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease,visibility .6s ease;}
 .splash-screen.hide{opacity:0;visibility:hidden;pointer-events:none;}
 .splash-logo{width:80px;height:80px;background:#fff;border-radius:20px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;animation:splashPulse 1.2s ease-in-out infinite;box-shadow:0 8px 32px rgba(0,0,0,.2);}
-.splash-logo svg{width:44px;height:44px;color:#0b63e5;}
+.splash-logo svg{width:44px;height:44px;color:var(--primary-blue);}
 .splash-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:28px;font-weight:900;color:#fff;letter-spacing:-.5px;margin-bottom:6px;}
 .splash-sub{font-size:13px;color:rgba(255,255,255,.7);font-weight:500;}
 .splash-loader{margin-top:32px;width:120px;height:3px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden;}
@@ -84,17 +100,17 @@ body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:ce
 @keyframes splashLoad{0%{width:0}100%{width:100%}}
 
 /* ── AMBIENT GLOW ──────────────────────────── */
-.ambient-glow-1{position:fixed;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,.25) 0%,transparent 70%);top:-200px;right:-150px;pointer-events:none;z-index:0;}
-.ambient-glow-2{position:fixed;width:650px;height:650px;border-radius:50%;background:radial-gradient(circle,rgba(29,78,216,.2) 0%,transparent 70%);bottom:-200px;left:-150px;pointer-events:none;z-index:0;}
+.ambient-glow-1{position:fixed;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,<?= $loginBrandRgba ?> 0%,transparent 70%);top:-200px;right:-150px;pointer-events:none;z-index:0;}
+.ambient-glow-2{position:fixed;width:650px;height:650px;border-radius:50%;background:radial-gradient(circle,<?= $loginBrandRgba2 ?> 0%,transparent 70%);bottom:-200px;left:-150px;pointer-events:none;z-index:0;}
 
 /* ── MAIN CARD ─────────────────────────────── */
 .login-card-master{position:relative;z-index:10;width:100%;max-width:980px;min-height:540px;background:#fff;border-radius:20px;box-shadow:0 30px 80px -15px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.1);display:grid;grid-template-columns:1.1fr 1fr;overflow:hidden;}
 
 /* LEFT PANEL */
-.card-left-blue{background:linear-gradient(135deg,#0b63e5 0%,#084fc2 60%,#0740a8 100%);padding:44px 44px 38px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;}
+.card-left-blue{background:linear-gradient(135deg,<?= $loginBrand ?> 0%,<?= $loginBrandHover ?> 60%,<?= $loginBrandMid ?> 100%);padding:44px 44px 38px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;}
 .brand-header{display:flex;align-items:center;gap:12px;z-index:2;}
 .brand-logo-icon{width:38px;height:38px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.brand-logo-icon svg{width:20px;height:20px;color:#0b63e5;}
+.brand-logo-icon svg{width:20px;height:20px;color:var(--primary-blue);}
 .brand-title{font-size:18px;font-weight:800;letter-spacing:-.3px;}
 .illustration-wrap{width:100%;max-width:300px;margin:18px auto;display:flex;align-items:center;justify-content:center;z-index:2;}
 .illustration-wrap svg{width:100%;height:auto;filter:drop-shadow(0 14px 22px rgba(4,38,95,.3));}
@@ -128,8 +144,8 @@ body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:ce
 
 /* ACTION ROW */
 .action-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;margin-top:4px;}
-.btn-signin{padding:12px 32px;background:var(--primary-blue);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 14px rgba(11,99,229,.3);}
-.btn-signin:hover{background:var(--primary-hover);transform:translateY(-1px);box-shadow:0 6px 18px rgba(11,99,229,.4);}
+.btn-signin{padding:12px 32px;background:var(--primary-blue);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 14px <?= $loginBrandShadow ?>;}
+.btn-signin:hover{background:var(--primary-hover);transform:translateY(-1px);box-shadow:0 6px 18px <?= $loginBrandShadowHover ?>;}
 .remember-checkbox{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-muted);cursor:pointer;user-select:none;}
 .remember-checkbox input{accent-color:var(--primary-blue);width:15px;height:15px;cursor:pointer;}
 .forgot-password-link{font-size:12.5px;color:var(--primary-blue);text-decoration:none;font-weight:500;display:inline-block;margin-bottom:18px;}

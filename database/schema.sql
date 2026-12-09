@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS `tenants` (
     `name` VARCHAR(150) NOT NULL,
     `logo_url` VARCHAR(255) NULL,
     `logo` VARCHAR(500) NULL,
+    `theme_color` VARCHAR(9) NULL COMMENT 'Warna brand per sekolah #RRGGBB (white-label)',
     `address` TEXT NULL,
     `phone` VARCHAR(30) NULL,
     `package` VARCHAR(50) NOT NULL DEFAULT 'pro',

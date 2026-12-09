@@ -31,6 +31,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'phone'   => $phone !== '' ? $phone : null,
         ];
 
+        // Warna brand sekolah (white-label) — opsional; kosong/invalid = null (pakai warna platform)
+        $themeColor = strtolower(trim($_POST['theme_color'] ?? ''));
+        if ($themeColor !== '' && $themeColor[0] !== '#') { $themeColor = '#' . $themeColor; }
+        if (!preg_match('/^#[0-9a-f]{6}$/', $themeColor)) { $themeColor = ''; }
+        $data['theme_color'] = $themeColor !== '' ? $themeColor : null;
+
         // Upload logo (opsional) — update DB langsung agar tidak tercampur dengan field lain
         if (!empty($_FILES['logo']['tmp_name']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {
             $file = $_FILES['logo'];
@@ -176,6 +182,40 @@ require_once __DIR__ . '/header.php';
                         <input type="text" class="form-control" value="<?= (int)$school['student_quota'] ?> siswa" disabled>
                     </div>
                 </div>
+
+                <div class="form-group" style="margin-top: 6px; padding: 16px; background: #f8fafc; border: 1px solid var(--border-light, #e2e8f0); border-radius: 12px;">
+                    <label class="form-label">Warna Brand Sekolah <span style="font-weight: 400; color: var(--text-muted);">(white-label — opsional)</span></label>
+                    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                        <input type="color" id="settingThemeColorPicker" value="<?= !empty($school['theme_color']) ? htmlspecialchars($school['theme_color']) : '#0b63e5' ?>" style="width: 52px; height: 42px; padding: 2px; border: 1px solid var(--border-light, #e2e8f0); border-radius: 8px; background: #fff; cursor: pointer;">
+                        <input type="text" name="theme_color" id="settingThemeColorText" class="form-control" value="<?= htmlspecialchars($school['theme_color'] ?? '') ?>" placeholder="#RRGGBB — kosongkan untuk warna platform" maxlength="7" style="max-width: 240px; font-family: monospace;">
+                        <span id="settingThemePreview" style="display: inline-block; padding: 9px 16px; border-radius: 9999px; color: #fff; font-size: 12px; font-weight: 700; background: <?= !empty($school['theme_color']) ? htmlspecialchars($school['theme_color']) : '#0b63e5' ?>; transition: background .2s;">Pratinjau Portal</span>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+                        Warna ini dipakai di portal siswa, halaman login, aksen PWA, dan splash sekolah. Kosongkan untuk kembali ke warna biru platform.
+                    </div>
+                </div>
+
+                <script>
+                    (function () {
+                        var p = document.getElementById('settingThemeColorPicker');
+                        var t = document.getElementById('settingThemeColorText');
+                        var pv = document.getElementById('settingThemePreview');
+                        if (!p || !t || !pv) return;
+                        function applyPreview(hex) { pv.style.background = hex; }
+                        p.addEventListener('input', function () {
+                            t.value = p.value;
+                            applyPreview(p.value);
+                        });
+                        t.addEventListener('input', function () {
+                            var v = t.value.trim();
+                            if (/^#?[0-9a-f]{6}$/i.test(v)) {
+                                var norm = (v[0] === '#' ? v : '#' + v).toLowerCase();
+                                p.value = norm;
+                                applyPreview(norm);
+                            }
+                        });
+                    })();
+                </script>
 
                 <div style="text-align: right;">
                     <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>

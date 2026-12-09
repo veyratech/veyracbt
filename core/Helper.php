@@ -932,4 +932,88 @@ class Helper {
         $sep = strpos($url, '?') !== false ? '&' : '?';
         return $url . $sep . 'v=' . ($timestamp !== false ? $timestamp : time());
     }
+
+    /**
+     * Migrasi idempoten kolom white-label: tenants.theme_color VARCHAR(9).
+     * Warna brand per sekolah untuk portal siswa, halaman login, dan PWA.
+     * Dipanggil dari admin/_bootstrap.php, superadmin/_bootstrap.php,
+     * student/bootstrap.php, dan index.php — aman diulang, best-effort.
+     */
+    public static function ensureTenantThemeColumn(): void {
+        static $done = false;
+        if ($done) return;
+        $done = true;
+        if (!class_exists('Database')) {
+            require_once __DIR__ . '/Database.php';
+        }
+        try {
+            $exists = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'tenants'
+                   AND column_name = 'theme_color'",
+                []
+            ) > 0;
+            if (!$exists) {
+                Database::query("ALTER TABLE tenants ADD COLUMN theme_color VARCHAR(9) NULL");
+            }
+        } catch (Throwable $e) {
+            error_log('[tenant-theme-migration] ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Normalisasi warna brand sekolah (#RRGGBB).
+     * Kosong/invalid → default biru platform (#0b63e5).
+     */
+    public static function normalizeBrandColor(?string $in, string $default = '#0b63e5'): string {
+        $h = strtolower(trim((string)$in));
+        return preg_match('/^#[0-9a-f]{6}$/', $h) ? $h : $default;
+    }
+
+    /**
+     * Gelapkan warna hex: factor 1 = tanpa perubahan, 0 = hitam.
+     * Dipakai membangun gradasi sidebar/login dari satu warna brand.
+     */
+    public static function shadeHex(string $hex, float $factor): string {
+        $c = self::hexToRgb($hex);
+        if ($c === null) return $hex;
+        $f = max(0.0, min(1.0, $factor));
+        return self::rgbToHex((int)round($c[0] * $f), (int)round($c[1] * $f), (int)round($c[2] * $f));
+    }
+
+    /**
+     * Campur warna hex dengan putih: white 0 = tanpa perubahan, 1 = putih.
+     */
+    public static function tintHex(string $hex, float $white): string {
+        $c = self::hexToRgb($hex);
+        if ($c === null) return $hex;
+        $w = max(0.0, min(1.0, $white));
+        $mix = function (int $ch) use ($w) { return (int)round($ch + (255 - $ch) * $w); };
+        return self::rgbToHex($mix($c[0]), $mix($c[1]), $mix($c[2]));
+    }
+
+    /** '#rrggbb' (dengan/tanpa #) → [r, g, b] atau null jika invalid. */
+    public static function hexToRgb(string $hex): ?array {
+        if (preg_match('/^#?([0-9a-f]{6})$/i', trim($hex), $m)) {
+            $h = $m[1];
+            return [(int)hexdec(substr($h, 0, 2)), (int)hexdec(substr($h, 2, 2)), (int)hexdec(substr($h, 4, 2))];
+        }
+        return null;
+    }
+
+    /** r,g,b (0-255) → '#rrggbb' (dibatasi rentang valid). */
+    public static function rgbToHex(int $r, int $g, int $b): string {
+        $r = max(0, min(255, $r));
+        $g = max(0, min(255, $g));
+        $b = max(0, min(255, $b));
+        return sprintf('#%02x%02x%02x', $r, $g, $b);
+    }
+
+    /** Warna hex → CSS rgba(r,g,b,ALPHA) — untuk glow/aksen transparan. */
+    public static function hexToRgba(string $hex, float $alpha = 0.25): string {
+        $c = self::hexToRgb($hex);
+        if ($c === null) return 'rgba(11,99,229,' . $alpha . ')';
+        return 'rgba(' . $c[0] . ',' . $c[1] . ',' . $c[2] . ',' . $alpha . ')';
+    }
 }

@@ -50,6 +50,9 @@ try {
 // exams.record_video (toggle per-ujian) + exam_sessions.video_chunks/_mime/_last_at.
 Helper::ensureVideoColumns();
 
+// ── AUTO MIGRATION: white-label — warna brand per sekolah ──
+Helper::ensureTenantThemeColumn();
+
 // Generate token + mirror cookie SEKARANG (sebelum HTML di-output), agar
 // Set-Cookie belum terlambat. Ini membuat "form terakhir" selalu recoverable
 // walau sesi berubah (SSO re-login / idle) — lihat Helper::csrfToken/verifyCsrf.

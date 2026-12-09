@@ -98,6 +98,8 @@ if (!$schoolInitials) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- White-label: status bar mobile mengikuti warna brand sekolah (fallback biru platform) -->
+    <meta name="theme-color" content="<?= Helper::normalizeBrandColor((string)($school['theme_color'] ?? '')) ?>">
     <title><?= $pageTitle ?? 'Panel CBT' ?> | <?= htmlspecialchars($school['name'] ?? 'CBT Online') ?></title>
     <!-- Favicon tab browser: logo platform Veyra CBT (sama dengan ikon PWA) -->
     <link rel="icon" href="../pwa/icon-192.png?v=2">

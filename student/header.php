@@ -20,7 +20,7 @@ if (!empty($school['logo_url']) && (str_starts_with($school['logo_url'], 'http')
 } else {
     $hasSchoolLogo = !empty($school['logo_url'])
         || (glob(__DIR__ . '/../assets/uploads/logos/logo_t' . (int)($school['id'] ?? 0) . '_*') !== []);
-    $schoolLogo = $hasSchoolLogo ? '../logo.php' : null;
+    $schoolLogo = $hasSchoolLogo ? ('../logo.php?t=' . (int)($school['id'] ?? 0)) : null;
 }
 $sTake = 0;
 $schoolInitials = '';
@@ -29,6 +29,13 @@ foreach (explode(' ', trim((string)($school['name'] ?? ''))) as $w) {
     if ($w !== '') { $schoolInitials .= strtoupper(mb_substr($w, 0, 1)); if (++$sTake >= 2) break; }
 }
 $schoolInitials = $schoolInitials ?: 'SK';
+
+// White-label: warna brand sekolah (tenants.theme_color, fallback biru platform).
+// Gradient sidebar & aksen diportal siswa mengikuti warna ini.
+$brand      = Helper::normalizeBrandColor((string)($school['theme_color'] ?? ''));
+$brandMid   = Helper::shadeHex($brand, 0.65);
+$brandDeep  = Helper::shadeHex($brand, 0.48);
+$brandLight = Helper::tintHex($brand, 0.88);
 
 // Active exam count
 $activeExamsCount = (int)Database::fetchColumn(
@@ -48,10 +55,10 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
     <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="theme-color" content="#4F46E5">
+    <meta name="theme-color" content="<?= $brand ?>">
     <!-- PWA: installable (Android/Windows/iOS) — path relatif valid di lokal & live -->
     <link rel="manifest" href="../pwa/manifest.php">
-    <link rel="apple-touch-icon" href="../logo.php">
+    <link rel="apple-touch-icon" href="../logo.php?t=<?= (int)($school['id'] ?? 0) ?>">
     <!-- Favicon tab browser: logo platform Veyra CBT (sama dengan ikon PWA) -->
     <link rel="icon" href="../pwa/icon-192.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
@@ -64,13 +71,13 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css?v=<?= filemtime(__DIR__.'/../assets/css/style.css') ?>&t=<?= time() ?>">
     <style>
-        :root{--primary:#0b63e5;--bg:#f0f4f8;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;}
+        :root{--primary:<?= $brand ?>;--primary-mid:<?= $brandMid ?>;--primary-deep:<?= $brandDeep ?>;--primary-light:<?= $brandLight ?>;--bg:#f0f4f8;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;}
         html[data-theme="dark"]{--bg:#0b1120;--card:#131d33;--text:#f1f5f9;--muted:#94a3b8;--border:#1e293b;}
         *{box-sizing:border-box;margin:0;padding:0;}
         body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;}
         
         /* SIDEBAR */
-        .sb{width:250px;min-width:250px;background:linear-gradient(180deg,#0b63e5,#0740a8 60%,#052d75);color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:100;padding:14px 10px;}
+        .sb{width:250px;min-width:250px;background:linear-gradient(180deg,var(--primary),var(--primary-mid) 60%,var(--primary-deep));color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:100;padding:14px 10px;}
         .sb-brand{display:flex;align-items:center;gap:9px;padding:6px 4px 14px;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:14px;}
         .sb-logo{width:38px;height:38px;background:#fff;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:var(--primary);flex-shrink:0;overflow:hidden;}
         .sb-logo img{width:100%;height:100%;object-fit:cover;}
@@ -136,10 +143,10 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
 <?php if ($pageKey !== 'exam'): ?>
 <!-- ── SPLASH IN-APP: hanya tampil saat aplikasi PWA dibuka (standalone) ── -->
 <div id="appSplash" style="position:fixed;inset:0;z-index:99999;background:#F6F7FB;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease;">
-    <img src="../logo.php" alt="" style="width:92px;height:92px;object-fit:contain;border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(16,24,40,.10);">
+    <img src="../logo.php?t=<?= (int)($school['id'] ?? 0) ?>" alt="" style="width:92px;height:92px;object-fit:contain;border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(16,24,40,.10);">
     <div style="font-size:15px;font-weight:800;color:#111827;font-family:Inter,system-ui,sans-serif;letter-spacing:-.2px;text-align:center;max-width:80%;"><?= htmlspecialchars($school['name'] ?? 'CBT Online') ?></div>
     <div style="font-size:11px;font-weight:600;color:#9CA3AF;">Memuat Portal Ujian&hellip;</div>
-    <div style="width:26px;height:26px;border:3px solid #E0E7FF;border-top-color:#4F46E5;border-radius:50%;animation:asSpin .8s linear infinite;"></div>
+    <div style="width:26px;height:26px;border:3px solid <?= $brandLight ?>;border-top-color:<?= $brand ?>;border-radius:50%;animation:asSpin .8s linear infinite;"></div>
 </div>
 <style>@keyframes asSpin{to{transform:rotate(360deg)}}</style>
 <script>

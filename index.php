@@ -20,6 +20,9 @@ require_once __DIR__ . '/core/Tenant.php';
 require_once __DIR__ . '/core/Helper.php';
 require_once __DIR__ . '/sso_client.php';
 
+// ── AUTO MIGRATION: white-label — warna brand per sekolah (idempoten) ──
+Helper::ensureTenantThemeColumn();
+
 if (session_status() === PHP_SESSION_NONE) session_start();
 
 // Jika ada token SSO di root URL (?token=...), teruskan langsung ke handler SSO Callback
