@@ -99,6 +99,9 @@ if (!$schoolInitials) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle ?? 'Panel CBT' ?> | <?= htmlspecialchars($school['name'] ?? 'CBT Online') ?></title>
+    <!-- Favicon: logo sekolah (proxy ber-auth); fallback ikon Veyra jika sekolah belum upload logo -->
+    <link rel="icon" href="logo-frame.php">
+    <link rel="icon" href="../pwa/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
