@@ -50,7 +50,7 @@ if ($userRole === 'student') {
 }
 
 // Filter & Opsi
-$kkm     = (float)($_GET['kkm'] ?? 75.0);
+$kkm     = (float)($_GET['kkm'] ?? 60.0);
 $showAll = (int)($_GET['show_all'] ?? 1); // 1 = tampilkan semua mapel kurikulum, 0 = hanya yg diikuti
 $stampOn = isset($_GET['stamp']) ? ((int)$_GET['stamp'] === 1) : true;
 $wmOn    = isset($_GET['watermark']) ? ((int)$_GET['watermark'] === 1) : true;
@@ -994,6 +994,7 @@ $totalClassStudentsCount = count($studentsToPrint);
                 <label style="font-size: 12px; color: #94a3b8; display: flex; align-items: center; gap: 4px;">
                     KKM:
                     <select name="kkm" class="tool-select" style="padding: 5px 8px;" onchange="this.form.submit()">
+                        <option value="60" <?= $kkm == 60 ? 'selected' : '' ?>>60</option>
                         <option value="70" <?= $kkm == 70 ? 'selected' : '' ?>>70</option>
                         <option value="75" <?= $kkm == 75 ? 'selected' : '' ?>>75</option>
                         <option value="78" <?= $kkm == 78 ? 'selected' : '' ?>>78</option>
@@ -1289,7 +1290,7 @@ $totalClassStudentsCount = count($studentsToPrint);
                                             <td class="col-center"><b><?= number_format($row['kkm'], 0) ?></b></td>
                                             <td class="col-center">
                                                 <?php if ($row['score'] !== null): ?>
-                                                    <span class="score-pill" style="color: <?= $row['score'] >= 75 ? '#059669' : '#dc2626' ?>;">
+                                                    <span class="score-pill" style="color: <?= $row['score'] >= $kkm ? '#059669' : '#dc2626' ?>;">
                                                         <?= number_format($row['score'], 1) ?>
                                                     </span>
                                                 <?php else: ?>

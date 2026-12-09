@@ -27,7 +27,7 @@ $maxScore = 0.0;
 $minScore = 0.0;
 $passedCount = 0;
 $failedCount = 0;
-$kkm = 75.0;
+$kkm = 60.0;
 $optsRandom = $selectedExam && (int)$selectedExam['randomize_questions'] === 1;
 
 if ($selectedExam) {
