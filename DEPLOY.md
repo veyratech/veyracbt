@@ -31,7 +31,7 @@ Catat:
 2. Klik **Add Repository**
 3. Isi form:
    - **Repository URL:** `https://github.com/veyratech/veyracbt.git`
-   - **Target Directory:** `public_html/cbtonline` (atau `public_html` kalau mau di root domain)
+   - **Target Directory:** `public_html/cbt` (atau `public_html` kalau mau di root domain)
    - **Authentication:** pilih **Personal Access Token**
    - **Token:** (buat PAT di GitHub → Settings → Developer settings → Personal access tokens → Generate new token, centang `repo`)
 4. Klik **Create Repository**
@@ -44,7 +44,7 @@ Catat:
 
 File `.env` **tidak di-commit** ke git (karena tiap server punya kredensial DB berbeda).
 
-1. Buka **cPanel → File Manager** → masuk ke folder `public_html/cbtonline`
+1. Buka **cPanel → File Manager** → masuk ke folder `public_html/cbt`
 2. Klik **New File** → nama: `.env`
 3. Buka file `.env` → edit → paste template berikut, sesuaikan nilai:
 
@@ -158,7 +158,7 @@ Setiap kali kamu push commit baru ke GitHub:
 1. cPanel → Software → Cron Jobs
 2. Buat cron:
    ```
-   */10 * * * * cd /home/USERNAME/public_html/cbtonline && /usr/bin/git pull origin main 2>&1 | mail -s "CBT Deploy" username@email.com
+   */10 * * * * cd /home/USERNAME/public_html/cbt && /usr/bin/git pull origin main 2>&1 | mail -s "CBT Deploy" username@email.com
    ```
    *(Ganti `USERNAME`, `username@email.com`, dan path sesuai cPanel kamu)*
 
@@ -168,7 +168,7 @@ Setiap kali kamu push commit baru ke GitHub:
 
 ```
 public_html/
-└── cbtonline/            ← root aplikasi
+└── cbt/                  ← root aplikasi
     ├── .env              ← BUAT MANUAL (tidak di-git)
     ├── .sessions/        ← session files (writable)
     ├── admin/            ← panel admin & guru

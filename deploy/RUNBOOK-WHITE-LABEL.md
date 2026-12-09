@@ -98,20 +98,24 @@ Tujuan: kecepatan siswa di seluruh Indonesia + proteksi dasar. Konfigurasi:
 
 - cPanel → *Metrics → Disk Usage / Quota*: pantau pemakaian; set quota dengan margin
   (mis. 2–5× estimasi pemakaian video).
-- Video proctoring tersimpan chunked dan **dibersihkan otomatis 7 hari** oleh `bin/cleanup-video.php`.
-- **Daftarkan cron live (belum dilakukan)** — cPanel → Cron Jobs:
+- Video proctoring tersimpan chunked dan **dibersihkan otomatis 7 hari** oleh `bin/cleanup-video.php`
+  (retensi bisa diubah via env `CBT_VIDEO_RETENTION_DAYS`).
+- **Daftarkan cron live (belum dilakukan)** — cPanel → Cron Jobs (sesuai header `bin/cleanup-video.php`):
   ```
-  */30 * * * *  /home/<USER>/bin/cleanup-video.php >> /home/<USER>/storage/logs/cleanup-video.log 2>&1
+  0 4 * * *  php /home/<user>/public_html/cbt/bin/cleanup-video.php
   ```
-  (ganti `<USER>` dengan username akun cPanel; pastikan path `bin/` berada di docroot
-  `public_html/cbtonline/bin` bila proyek di-subfolder).
+  (ganti `<user>` dengan username akun cPanel; path live sesuai `deploy.ps1`: `~/public_html/cbt`).
 
 ---
 
 ## 7. Tindakan Pendek Secepatnya (pre-launch)
 
-1. `git pull --ff-only` di docroot live → ambil commit video MVP `9463d75` **dan** commit M1 ini.
-2. Clear OPcache (cPanel → *MultiPHP INI Editor / OPcache reset* atau restart PHP di cPanel).
-3. Jalankan sekali manual untuk uji: `php bin/cleanup-video.php` (di SSH cPanel).
+1. **Pull di live** (path sesuai `deploy.ps1`):
+   - cPanel → Terminal: `cbt-deploy` (shortcut yang sudah ada), atau
+   - SSH: `ssh <user>@<host> "cd ~/public_html/cbt && git pull --ff-only"`
+   - menarik sekaligus commit video MVP `9463d75` **dan** commit M1 `4357b7c`.
+2. **Clear OPcache**: buka `https://cbt.veyraccreative.site/clear-opcache.php`
+   (atau restart PHP di cPanel).
+3. Jalankan sekali manual untuk uji: `php ~/public_html/cbt/bin/cleanup-video.php` (via SSH).
 4. Daftarkan cron retensi (§6).
 5. Smoke test satu subdomain sekolah sesuai §2.3.
