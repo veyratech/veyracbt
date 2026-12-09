@@ -202,6 +202,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $parentId = (int)$sus['parent_exam_id'];
         $merged = 0;
+        $skipped = 0;
         try {
             // Sesi susulan: sudah SELESAI dan belum pernah digabung
             $susSessions = Database::fetchAll(
@@ -211,6 +212,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 [$id]
             );
             foreach ($susSessions as $ss) {
+                // DEFENSE: siswa yang sudah SELESAI di ujian utama → nilai utamanya
+                // tetap berlaku; jangan ciptakan sesi ganda di rekap. Tandai sesi
+                // susulannya "sudah diproses" agar tidak terulang saat merge lagi.
+                $mainCompleted = Database::fetch(
+                    "SELECT id FROM exam_sessions
+                     WHERE exam_id = ? AND student_id = ? AND tenant_id = ? AND status = 'completed'
+                     LIMIT 1",
+                    [$parentId, $ss['student_id'], $tenantId]
+                );
+                if ($mainCompleted) {
+                    Database::update('exam_sessions', ['merged_to_session_id' => (int)$mainCompleted['id']], 'id = ?', [$ss['id']]);
+                    $skipped++;
+                    $stName = Database::fetchColumn("SELECT name FROM students WHERE id = ?", [$ss['student_id']]) ?: 'Siswa';
+                    if (Database::tableExists('activity_logs')) {
+                        Database::insert('activity_logs', [
+                            'tenant_id'  => $tenantId,
+                            'session_id' => (int)$mainCompleted['id'],
+                            'event_type' => 'susulan_skip',
+                            'message'    => "Nilai susulan #{$ss['id']} diabaikan: {$stName} sudah menyelesaikan ujian utama (nilai utama tetap berlaku).",
+                            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
+                        ]);
+                    }
+                    continue;
+                }
                 // Cari sesi aslinya (biasanya berstatus 'blocked')
                 $origSess = Database::fetch(
                     "SELECT id FROM exam_sessions
@@ -254,10 +279,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $merged++;
             }
-            Helper::setFlash($merged > 0 ? 'success' : 'info',
-                $merged > 0
-                    ? "{$merged} nilai susulan berhasil digabungkan ke ujian utama. Sesi yang tadinya blocked kini tercatat SELESAI dengan nilai susulan."
-                    : 'Tidak ada nilai susulan yang belum digabungkan.');
+            $parts = [];
+            if ($merged > 0) {
+                $parts[] = "{$merged} nilai susulan berhasil digabungkan ke ujian utama. Sesi yang tadinya blocked kini tercatat SELESAI dengan nilai susulan.";
+            }
+            if ($skipped > 0) {
+                $parts[] = "{$skipped} sesi susulan DILEWATI karena siswanya sudah menyelesaikan ujian utama (nilai utama tetap berlaku).";
+            }
+            if (empty($parts)) {
+                $parts[] = 'Tidak ada nilai susulan yang belum digabungkan.';
+            }
+            Helper::setFlash($merged > 0 ? 'success' : 'info', implode(' ', $parts));
         } catch (Throwable $e) {
             error_log('[merge-susulan] ' . $e->getMessage());
             Helper::setFlash('danger', 'Gagal menggabungkan nilai: ' . $e->getMessage());

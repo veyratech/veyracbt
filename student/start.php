@@ -43,6 +43,22 @@ if (strtoupper($exam['token']) !== $token) {
     Helper::redirect('dashboard.php');
 }
 
+// Ujian susulan: siswa yang sudah SELESAI di ujian utama tidak boleh ikut susulan
+// (mencegah nilai ganda saat rekap digabung)
+$parentExamId = (int)($exam['parent_exam_id'] ?? 0);
+if ($parentExamId > 0) {
+    $mainCompleted = Database::fetch(
+        "SELECT id FROM exam_sessions
+         WHERE exam_id = ? AND student_id = ? AND tenant_id = ? AND status = 'completed'
+         LIMIT 1",
+        [$parentExamId, (int)$student['id'], $tenantId]
+    );
+    if ($mainCompleted) {
+        Helper::setFlash('warning', 'Kamu sudah menyelesaikan ujian utama — susulan tidak berlaku untukmu.');
+        Helper::redirect('dashboard.php');
+    }
+}
+
 // Check existing session
 $existing = Database::fetch(
     "SELECT * FROM exam_sessions WHERE exam_id = ? AND student_id = ? AND tenant_id = ?",
