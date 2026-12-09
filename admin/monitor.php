@@ -51,7 +51,7 @@ if ($user['role'] === 'teacher') {
 if (!function_exists('monJsAttr')) {
     function monJsAttr($v): string {
         return htmlspecialchars(
-            json_encode((string)($v ?? ''), JSON_HEX_QUOT | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_SLASH | JSON_UNESCAPED_UNICODE),
+            json_encode((string)($v ?? ''), JSON_HEX_QUOT | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_TAG | JSON_UNESCAPED_UNICODE),
             ENT_QUOTES, 'UTF-8'
         );
     }
