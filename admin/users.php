@@ -333,7 +333,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
         try {
             // Nonaktifkan semua user non-admin (keamanan: jangan hapus akun fisik)
-            Database::update('users', ['is_active' => 0], 'tenant_id = ? AND role != :role', [
+            Database::update('users', ['is_active' => 0], 'tenant_id = :tenant_id AND role != :role', [
                 'tenant_id' => $tenantId,
                 'role'      => 'admin',
             ]);

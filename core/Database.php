@@ -143,13 +143,30 @@ class Database {
         }
         $fieldsStr = implode(', ', $fields);
 
-        // Convert positional ? in WHERE to named placeholders to avoid mixed-param error
-        $idx = 0;
-        $namedWhere = preg_replace_callback('/\?/', function() use (&$idx) {
-            return ':w' . $idx++;
-        }, $where);
-        foreach ($whereParams as $i => $p) {
-            $params['w' . $i] = $p;
+        // WHERE parameter — dua gaya yang didukung:
+        //  a) posisi  : list numerik + WHERE pakai ?  → konversi ? jadi :w0, :w1, ...
+        //  b) named   : key string + WHERE pakai :nama → gabung key apa adanya
+        $namedWhere = $where;
+        if ($whereParams !== []) {
+            $isList = function_exists('array_is_list')
+                ? array_is_list($whereParams)
+                : (array_keys($whereParams) === range(0, count($whereParams) - 1));
+
+            if ($isList) {
+                // Convert positional ? in WHERE to named placeholders to avoid mixed-param error
+                $idx = 0;
+                $namedWhere = preg_replace_callback('/\?/', function() use (&$idx) {
+                    return ':w' . $idx++;
+                }, $where);
+                foreach ($whereParams as $i => $p) {
+                    $params['w' . $i] = $p;
+                }
+            } else {
+                // Named: WHERE string sudah berisi placeholder :nama yang sesuai key
+                foreach ($whereParams as $k => $v) {
+                    $params[$k] = $v;
+                }
+            }
         }
 
         $sql = "UPDATE {$safeTable} SET {$fieldsStr} WHERE {$namedWhere}";

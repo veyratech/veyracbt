@@ -101,13 +101,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'create') {
             $data['tenant_id'] = $tenantId;
             $data['is_active'] = 1;
-            Database::insert('exams', $data);
-            Helper::setFlash('success', "Jadwal ujian '{$title}' dengan Token [{$token}] berhasil dibuat.");
+            try {
+                Database::insert('exams', $data);
+                Helper::setFlash('success', "Jadwal ujian '{$title}' dengan Token [{$token}] berhasil dibuat.");
+            } catch (Throwable $e) {
+                error_log('[exams create] ' . $e->getMessage());
+                Helper::setFlash('danger', 'Gagal menyimpan jadwal ujian: ' . $e->getMessage());
+            }
         } else {
             $id = (int)($_POST['id'] ?? 0);
             $guardExamScope($id);
-            Database::update('exams', $data, 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
-            Helper::setFlash('success', "Jadwal ujian '{$title}' berhasil diperbarui.");
+            try {
+                Database::update('exams', $data, 'id = :id AND tenant_id = :tenant_id', ['id' => $id, 'tenant_id' => $tenantId]);
+                Helper::setFlash('success', "Jadwal ujian '{$title}' berhasil diperbarui.");
+            } catch (Throwable $e) {
+                error_log('[exams update] ' . $e->getMessage());
+                Helper::setFlash('danger', 'Gagal memperbarui jadwal ujian: ' . $e->getMessage());
+            }
         }
         Helper::redirect('admin/exams.php');
 
