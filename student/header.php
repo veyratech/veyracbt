@@ -52,9 +52,8 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
     <!-- PWA: installable (Android/Windows/iOS) — path relatif valid di lokal & live -->
     <link rel="manifest" href="../pwa/manifest.php">
     <link rel="apple-touch-icon" href="../logo.php">
-    <!-- Favicon tab browser: logo sekolah (proxy publik); fallback ikon Veyra -->
-    <link rel="icon" href="../logo.php">
-    <link rel="icon" href="../pwa/icon-192.png">
+    <!-- Favicon tab browser: logo platform Veyra CBT (sama dengan ikon PWA) -->
+    <link rel="icon" href="../pwa/icon-192.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
