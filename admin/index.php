@@ -355,9 +355,10 @@ $subjAdminSummary = Database::fetchAll(
     }
 
     /* ── SMART INSIGHTS ─────────────────────────────── */
-    .insight-alerts { display: flex; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+    .insight-alerts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
     .insight-card {
-        flex: 1; min-width: 200px; border-radius: 14px; padding: 14px 16px;
+        display: flex; align-items: center; gap: 14px;
+        border-radius: 14px; padding: 16px 18px;
         border: 1px solid transparent; position: relative; overflow: hidden;
     }
     .insight-card::before {
@@ -369,14 +370,23 @@ $subjAdminSummary = Database::fetchAll(
     .insight-card.success::before { background: #10b981; }
     .insight-card.info    { background: #eff6ff; border-color: #bfdbfe; }
     .insight-card.info::before    { background: #3b82f6; }
-    .insight-icon { font-size: 20px; margin-bottom: 6px; }
-    .insight-val  { font-size: 22px; font-weight: 900; color: #0f172a; line-height: 1; }
-    .insight-lbl  { font-size: 11px; color: #64748b; font-weight: 600; margin-top: 3px; }
-    .trend-arrow  { font-size: 11px; font-weight: 700; margin-left: 4px; }
+    .insight-card.full { grid-column: 1 / -1; display: block; }
+    .insight-icon {
+        flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .insight-card.warning .insight-icon { background: rgba(245, 158, 11, .16); }
+    .insight-card.success .insight-icon { background: rgba(16, 185, 129, .16); }
+    .insight-card.info .insight-icon    { background: rgba(59, 130, 246, .14); }
+    .insight-body { min-width: 0; }
+    .insight-val  { font-size: 24px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+    .insight-lbl  { font-size: 11px; color: #64748b; font-weight: 600; margin-top: 4px; }
+    .insight-title { font-size: 11px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+    .trend-arrow  { font-size: 12px; font-weight: 800; margin-left: 6px; }
     .trend-up     { color: #059669; }
     .trend-down   { color: #dc2626; }
 
-    .hard-q-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .hard-q-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 0; }
     .hard-q-table th { text-align: left; padding: 6px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: #94a3b8; border-bottom: 2px solid #f1f5f9; font-weight: 700; }
     .hard-q-table td { padding: 7px 8px; border-bottom: 1px solid #f8fafc; color: #334155; }
     .hard-q-table tr:last-child td { border-bottom: none; }
@@ -386,6 +396,9 @@ $subjAdminSummary = Database::fetchAll(
     html[data-theme="dark"] .insight-card.warning { background: rgba(245,158,11,.1); }
     html[data-theme="dark"] .insight-card.success { background: rgba(16,185,129,.1); }
     html[data-theme="dark"] .insight-card.info    { background: rgba(59,130,246,.1); }
+    html[data-theme="dark"] .insight-val { color: #f1f5f9; }
+    html[data-theme="dark"] .insight-lbl { color: #94a3b8; }
+    html[data-theme="dark"] .insight-title { color: #94a3b8; }
     html[data-theme="dark"] .hard-q-table th { border-bottom-color: #334155; color: #94a3b8; }
     html[data-theme="dark"] .hard-q-table td  { border-bottom-color: #334155; color: #e2e8f0; }
 
@@ -442,6 +455,7 @@ $subjAdminSummary = Database::fetchAll(
 
     /* ── Android & Mobile Responsive Enhancements ── */
     @media (max-width: 412px) {
+        .insight-alerts { grid-template-columns: 1fr; }
         .fan-kpi-grid {
             grid-template-columns: repeat(2, 1fr) !important;
             gap: 10px !important;
@@ -500,25 +514,29 @@ $subjAdminSummary = Database::fetchAll(
     <?php if ($atRiskStudents > 0): ?>
     <div class="insight-card warning">
         <div class="insight-icon">⚠️</div>
-        <div class="insight-val"><?= $atRiskStudents ?></div>
-        <div class="insight-lbl">Siswa Berisiko Gagal (skor &lt;60)</div>
+        <div class="insight-body">
+            <div class="insight-val"><?= $atRiskStudents ?></div>
+            <div class="insight-lbl">Siswa Berisiko Gagal (skor &lt;60)</div>
+        </div>
     </div>
     <?php endif; ?>
     <div class="insight-card success">
         <div class="insight-icon">📈</div>
-        <div class="insight-val">
-            <?= $examsThisWeek ?>
-            <?php if ($examsLastWeek > 0): ?>
-                <span class="trend-arrow trend-<?= $trendDir ?>">
-                    <?= $trendDir === 'up' ? '↑' : '↓' ?> <?= abs($trendPct) ?>%
-                </span>
-            <?php endif; ?>
+        <div class="insight-body">
+            <div class="insight-val">
+                <?= $examsThisWeek ?>
+                <?php if ($examsLastWeek > 0): ?>
+                    <span class="trend-arrow trend-<?= $trendDir ?>">
+                        <?= $trendDir === 'up' ? '↑' : '↓' ?> <?= abs($trendPct) ?>%
+                    </span>
+                <?php endif; ?>
+            </div>
+            <div class="insight-lbl">Ujian Minggu Ini</div>
         </div>
-        <div class="insight-lbl">Ujian Minggu Ini</div>
     </div>
     <?php if (!empty($hardestQs)): ?>
-    <div class="insight-card info" style="flex:2;min-width:300px;">
-        <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">🎯 Soal Tersulit</div>
+    <div class="insight-card info full">
+        <div class="insight-title">🎯 Soal Tersulit</div>
         <table class="hard-q-table">
             <thead><tr><th>Soal</th><th>Benar</th><th>Akurasi</th></tr></thead>
             <tbody>
