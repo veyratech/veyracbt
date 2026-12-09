@@ -44,6 +44,19 @@ if ($user['role'] === 'teacher') {
     Helper::redirect('admin/index.php');
 }
 
+// Helper: embed nilai string PHP ke dalam inline JS di atribut HTML ("onclick=...").
+// json_encode + flag HEX membuat kutipan jadi \u0022 (aman di dalam atribut HTML),
+// htmlspecialchars lagi melindungi karakter & < >. Hasilnya JS tidak pernah patah
+// meski nama siswa/NIS mengandung tanda kutip, kurung, & dsb.
+if (!function_exists('monJsAttr')) {
+    function monJsAttr($v): string {
+        return htmlspecialchars(
+            json_encode((string)($v ?? ''), JSON_HEX_QUOT | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_SLASH | JSON_UNESCAPED_UNICODE),
+            ENT_QUOTES, 'UTF-8'
+        );
+    }
+}
+
 $examId = (int)($_GET['exam_id'] ?? 0);
 try {
     $examsList = Database::fetchAll("SELECT id, title, token FROM exams WHERE tenant_id = ? ORDER BY id DESC", [$tenantId]);
@@ -922,21 +935,21 @@ $monStep('D. layout admin (header + sidebar)');
                                             </td>
                                             <td style="text-align: right; white-space: nowrap;" class="prog-controls">
                                                 <!-- Tombol Buka Kamera Live Siswa -->
-                                                <button type="button" class="btn btn-outline btn-sm" onclick="openLiveCameraModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ', '<?= htmlspecialchars($p['nis']) ?>', '<?= htmlspecialchars($p['webcam_url'] ?? '') ?>')" title="Pantau feed kamera live siswa">
+                                                <button type="button" class="btn btn-outline btn-sm" onclick="openLiveCameraModal(<?= (int)$p['id'] ?>, <?= monJsAttr($p['student_name'] ?? 'Siswa') ?>, <?= monJsAttr($p['nis'] ?? '') ?>, <?= monJsAttr($p['webcam_url'] ?? '') ?>)" title="Pantau feed kamera live siswa">
                                                     📷 Kamera
                                                 </button>
 
                                                                                                 <!-- Putar Ulang Rekaman Webcam -->
-                                                <button type="button" class="btn btn-outline btn-sm" onclick="openReplayModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Putar ulang rekaman webcam">
+                                                <button type="button" class="btn btn-outline btn-sm" onclick="openReplayModal(<?= (int)$p['id'] ?>, <?= monJsAttr($p['student_name'] ?? 'Siswa') ?>)" title="Putar ulang rekaman webcam">
                                                     ⏪ Putar Ulang
                                                 </button>
 <!-- Tombol Tambah Waktu Kompensasi -->
-                                                <button type="button" class="btn btn-outline btn-sm" onclick="openExtraTimeModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Tambah waktu kompensasi khusus siswa ini">
+                                                <button type="button" class="btn btn-outline btn-sm" onclick="openExtraTimeModal(<?= (int)$p['id'] ?>, <?= monJsAttr($p['student_name'] ?? 'Siswa') ?>)" title="Tambah waktu kompensasi khusus siswa ini">
                                                     +Waktu
                                                 </button>
 
                                                 <!-- Tombol Kirim Pesan Privat -->
-                                                <button type="button" class="btn btn-outline btn-sm" onclick="openBroadcastModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Kirim pesan langsung ke layar siswa ini">
+                                                <button type="button" class="btn btn-outline btn-sm" onclick="openBroadcastModal(<?= (int)$p['id'] ?>, <?= monJsAttr($p['student_name'] ?? 'Siswa') ?>)" title="Kirim pesan langsung ke layar siswa ini">
                                                     Pesan
                                                 </button>
 
@@ -1000,7 +1013,7 @@ $monStep('D. layout admin (header + sidebar)');
                                 </div>
                             </div>
 
-                            <div class="cctv-preview" onclick="openLiveCameraModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ', '<?= htmlspecialchars($p['nis']) ?>', '<?= htmlspecialchars($p['webcam_url'] ?? '') ?>')" title="Klik untuk memperbesar feed kamera live">
+                            <div class="cctv-preview" onclick="openLiveCameraModal(<?= (int)$p['id'] ?>, <?= monJsAttr($p['student_name'] ?? 'Siswa') ?>, <?= monJsAttr($p['nis'] ?? '') ?>, <?= monJsAttr($p['webcam_url'] ?? '') ?>)" title="Klik untuk memperbesar feed kamera live">
                                 <?php if (!empty($p['has_webcam'])): ?>
                                     <img class="cctv-feed-img" src="<?= htmlspecialchars($p['webcam_url']) ?>" alt="Webcam <?= htmlspecialchars($p['student_name']) ?>">
                                     <div class="cctv-badge-live">
@@ -1030,13 +1043,13 @@ $monStep('D. layout admin (header + sidebar)');
                             </div>
 
                             <div class="cctv-footer">
-                                <button type="button" class="btn btn-outline btn-sm" style="font-size: 11.5px;" onclick="openLiveCameraModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ', '<?= htmlspecialchars($p['nis']) ?>', '<?= htmlspecialchars($p['webcam_url'] ?? '') ?>')">
+                                <button type="button" class="btn btn-outline btn-sm" style="font-size: 11.5px;" onclick="openLiveCameraModal(<?= (int)$p['id'] ?>, <?= monJsAttr($p['student_name'] ?? 'Siswa') ?>, <?= monJsAttr($p['nis'] ?? '') ?>, <?= monJsAttr($p['webcam_url'] ?? '') ?>)">
                                     🔍 Zoom Cam
                                 </button>
                                 <div style="display: flex; gap: 4px;">
-                                    <button type="button" class="btn btn-outline btn-sm" style="font-size:11px;padding:3px 6px;" onclick="openReplayModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Putar ulang rekaman webcam">⏪ Putar Ulang</button>
-                                    <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 3px 6px;" onclick="openExtraTimeModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Tambah waktu">+Waktu</button>
-                                    <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 3px 6px;" onclick="openBroadcastModal(<?= $p['id'] ?>, ' . htmlspecialchars(json_encode($p['student_name'], JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . ')" title="Kirim pesan">Pesan</button>
+                                    <button type="button" class="btn btn-outline btn-sm" style="font-size:11px;padding:3px 6px;" onclick="openReplayModal(<?= (int)$p['id'] ?>, <?= monJsAttr($p['student_name'] ?? 'Siswa') ?>)" title="Putar ulang rekaman webcam">⏪ Putar Ulang</button>
+                                    <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 3px 6px;" onclick="openExtraTimeModal(<?= (int)$p['id'] ?>, <?= monJsAttr($p['student_name'] ?? 'Siswa') ?>)" title="Tambah waktu">+Waktu</button>
+                                    <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 3px 6px;" onclick="openBroadcastModal(<?= (int)$p['id'] ?>, <?= monJsAttr($p['student_name'] ?? 'Siswa') ?>)" title="Kirim pesan">Pesan</button>
                                 </div>
                             </div>
                         </div>
