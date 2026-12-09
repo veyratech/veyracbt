@@ -50,8 +50,25 @@ foreach ($files as $f) {
     ];
 }
 
+// Metadata rekaman video (MediaRecorder chunked) — try/catch agar tetap
+// berfungsi bila kolom video belum bermigrasi di DB lama.
+$video = ['chunks' => 0, 'mime' => null];
+try {
+    $v = Database::fetch(
+        "SELECT video_chunks, video_mime FROM exam_sessions WHERE id = ? AND tenant_id = ?",
+        [$sessionId, $tenantId]
+    );
+    if ($v) {
+        $video['chunks'] = (int)$v['video_chunks'];
+        $video['mime']   = $v['video_mime'];
+    }
+} catch (Throwable $e) {
+    // kolom belum ada → video tab disembunyikan client
+}
+
 echo json_encode([
     'session' => $sess,
     'frame_count' => count($frames),
     'frames' => $frames,
+    'video' => $video,
 ]);

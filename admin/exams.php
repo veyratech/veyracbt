@@ -50,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $endTime = date('Y-m-d H:i:s', strtotime($_POST['end_time'] ?? '+7 days'));
         $randomize = isset($_POST['randomize_questions']) ? 1 : 0;
         $showScore = isset($_POST['show_score_immediately']) ? 1 : 0;
+        $recordVideo = isset($_POST['record_video']) ? 1 : 0;
         $maxViolations = max(1, (int)($_POST['max_violations'] ?? 3));
         $questionCount = max(0, (int)($_POST['question_count'] ?? 0));
         $questionCount = $questionCount > 0 ? $questionCount : null;
@@ -94,6 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'end_time'               => $endTime,
             'randomize_questions'    => $randomize,
             'show_score_immediately' => $showScore,
+            'record_video'           => $recordVideo,
             'max_violations'         => $maxViolations,
             'question_count'         => $questionCount,
         ];
@@ -179,6 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'end_time'                 => $endTime,
             'randomize_questions'      => (int)($orig['randomize_questions'] ?? 0),
             'show_score_immediately'   => 0,
+            'record_video'             => (int)($orig['record_video'] ?? 1),
             'max_violations'           => (int)($orig['max_violations'] ?? 3),
             'question_count'           => $orig['question_count'] ?? null,
             'is_active'               => 1,
@@ -724,6 +727,11 @@ require_once __DIR__ . '/header.php';
                         <input type="checkbox" name="show_score_immediately" value="1" <?= !isset($editExam['show_score_immediately']) || $editExam['show_score_immediately'] ? 'checked' : '' ?>>
                         <span>Tampilkan nilai langsung kepada siswa setelah ujian selesai</span>
                     </label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; margin-top: 8px;">
+                        <input type="checkbox" name="record_video" value="1" <?= (isset($editExam['record_video']) ? $editExam['record_video'] : 1) ? 'checked' : '' ?>>
+                        <span>Rekam video webcam (pengawasan, bisa di-Putar Ulang di Live Monitor)</span>
+                    </label>
+                    <small style="display: block; color: var(--text-muted); font-size: 11.5px; margin-top: 6px;">Rekaman ~30 dtk/chunk (±100 kbps), retensi otomatis 7 hari. Browser siswa tanpa MediaRecorder tetap memakai frame 20 detik.</small>
                 </div>
             </div>
             <div class="modal-footer">

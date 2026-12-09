@@ -17,6 +17,16 @@ class CBTEngine {
         this.finishUrl = config.finishUrl || 'finish.php';
         this.csrfToken = config.csrfToken || '';
         this.isPractice = config.isPractice === true;
+        // Rekaman video pengawasan (MediaRecorder chunked): ON per-ujian, OFF di latihan
+        this.recordVideo = config.recordVideo === true && !this.isPractice;
+        this.videoRecorder = null;
+        this.videoMime = null;
+        this.videoQueue = [];       // { n, b64 } — chunk yang belum terupload
+        this.videoUploading = false;
+        this.videoChunkSeq = 0;
+        this.videoChunkStart = parseInt(config.videoChunkStart, 10) || 0;
+        this.videoStopped = false;
+        this.videoFlushAborted = false;
         this.timerInterval = null;
         this.isSubmitting = false;
         this.warn5MinShown = false;
@@ -832,6 +842,12 @@ class CBTEngine {
         // Flush semua jawaban offline sebelum submit agar tidak hilang
         await this.flushOfflineQueue();
 
+        // Hentikan perekaman video + kirim chunk terakhir sebelum navigasi ke finish.php
+        // Best-effort: maksimal ~5 detik (jaringan putus → sisa dikirim via sendBeacon saat pagehide)
+        this.stopVideoRecording();
+        await new Promise(r => setTimeout(r, 600)); // tunggu chunk akhir (onstop) masuk antrean
+        await this.flushVideoQueue(5000);
+
         try {
             const res = await fetch(this.apiUrl, {
                 method: 'POST',
@@ -1003,6 +1019,8 @@ class CBTEngine {
                 if (dot) dot.style.background = '#10b981';
                 // Mulai kirim live snapshot berkala
                 this.startWebcamStreaming();
+                // Mulai rekaman video (chunked) bila diaktifkan
+                this.startVideoRecording();
             };
         } catch (err) {
             console.warn('Webcam permission denied or error:', err);
@@ -1060,6 +1078,145 @@ class CBTEngine {
                 csrf_token: this.csrfToken
             })
         }).catch(() => {});
+    }
+
+    /* -------------------------------------------------------------- */
+    /* REKAMAN VIDEO WEBCAM (MediaRecorder chunked) — "Putar Ulang"    */
+    /* Chunk ~30 dtk @ ±100 kbps di-upload berkala ke api-save.php    */
+    /* (action upload_webcam_video). Browser tanpa MediaRecorder       */
+    /* tetap memakai replay berbasis frame 20 dtk (fallback).         */
+    /* -------------------------------------------------------------- */
+
+    startVideoRecording() {
+        if (!this.recordVideo || !this.webcamStream) return;
+        if (typeof MediaRecorder === 'undefined') return;
+        const candidates = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
+        let mime = '';
+        for (let i = 0; i < candidates.length; i++) {
+            try {
+                if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[i])) {
+                    mime = candidates[i];
+                    break;
+                }
+            } catch (e) { /* lanjut kandidat berikutnya */ }
+        }
+        if (!mime) return;
+        try {
+            this.videoMime = mime;
+            this.videoQueue = [];
+            this.videoChunkSeq = this.videoChunkStart; // lanjut dari offset (halaman dibuka ulang)
+            this.videoStopped = false;
+            this.videoFlushAborted = false;
+            this.videoRecorder = new MediaRecorder(this.webcamStream, {
+                mimeType: mime,
+                videoBitsPerSecond: 100000 // preset Eco: ±375 KB per 30 dtk
+            });
+            this.videoRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) this.pushVideoChunk(e.data);
+            };
+            this.videoRecorder.start(30000); // timeslice 30 dtk
+            const badge = document.getElementById('videoRecBadge');
+            if (badge) badge.style.display = 'block';
+        } catch (err) {
+            console.warn('Perekaman video tidak dapat dimulai:', err);
+            this.videoRecorder = null;
+        }
+    }
+
+    pushVideoChunk(blob) {
+        if (!this.videoMime) return;
+        this.videoChunkSeq += 1;
+        const n = this.videoChunkSeq;
+        const fr = new FileReader();
+        fr.onload = () => {
+            if (this.videoStopped && this.videoQueue.length >= 4) return;
+            const b64 = String(fr.result).split(',')[1] || '';
+            this.videoQueue.push({ n, b64 });
+            if (this.videoQueue.length > 6) this.videoQueue.shift(); // batasi memori
+            this.flushVideoQueue();
+        };
+        fr.onerror = () => { /* chunk korup → lewati */ };
+        try { fr.readAsDataURL(blob); } catch (e) { /* abaikan */ }
+    }
+
+    flushVideoQueue(deadlineMs) {
+        if (this.videoUploading || !this.videoMime) return Promise.resolve();
+        this.videoUploading = true;
+        const deadline = deadlineMs ? Date.now() + deadlineMs : 0;
+        const self = this;
+        const step = () => new Promise((resolve) => {
+            if (self.videoQueue.length === 0 || self.videoFlushAborted) return resolve();
+            const item = self.videoQueue[0];
+            const payload = JSON.stringify({
+                action: 'upload_webcam_video',
+                session_id: self.sessionId,
+                chunk_no: item.n,
+                mime: self.videoMime,
+                video_data: item.b64,
+                csrf_token: self.csrfToken
+            });
+            fetch(self.apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: payload
+            }).then(res => res.json().catch(() => ({}))).then(json => {
+                if (json.success) {
+                    self.videoQueue.shift();
+                } else if (json.disabled || json.ignored) {
+                    // Ujian selesai / perekaman dimatikan server → buang sisa antrean
+                    self.videoQueue = [];
+                    self.videoFlushAborted = true;
+                    resolve();
+                    return;
+                } else if (json.throttled) {
+                    setTimeout(resolve, 2000); // server masih proses chunk sebelumnya
+                    return;
+                } else {
+                    // Chunk ditolak validasi → buang, lanjut berikutnya
+                    self.videoQueue.shift();
+                }
+                if (deadline && Date.now() > deadline) return resolve();
+                resolve(step());
+            }).catch(() => {
+                // Jaringan/server gagal → retry (chunk tidak dibuang)
+                setTimeout(resolve, 5000);
+            });
+        });
+        return step().then(() => {
+            this.videoUploading = false;
+        });
+    }
+
+    stopVideoRecording() {
+        const rec = this.videoRecorder;
+        if (!rec) return;
+        this.videoRecorder = null;
+        this.videoStopped = true;
+        try {
+            if (rec.state !== 'inactive') {
+                rec.onstop = () => { /* chunk terakhir sudah masuk antrean via ondataavailable */ };
+                rec.stop();
+            }
+        } catch (e) { /* recorder sudah mati */ }
+    }
+
+    videoBeaconFlush() {
+        if (this.videoQueue.length === 0) return;
+        if (typeof navigator === 'undefined' || !navigator.sendBeacon) return;
+        const pending = this.videoQueue.splice(0, this.videoQueue.length);
+        pending.forEach((item) => {
+            try {
+                const body = JSON.stringify({
+                    action: 'upload_webcam_video',
+                    session_id: this.sessionId,
+                    chunk_no: item.n,
+                    mime: this.videoMime,
+                    video_data: item.b64,
+                    csrf_token: this.csrfToken
+                });
+                navigator.sendBeacon(this.apiUrl, new Blob([body], { type: 'application/json' }));
+            } catch (e) { /* best-effort */ }
+        });
     }
 
     /* -------------------------------------------------------------- */
@@ -1171,12 +1328,15 @@ class CBTEngine {
     /* -------------------------------------------------------------- */
     initBeforeUnload() {
         window.addEventListener('beforeunload', (e) => {
+            this.videoBeaconFlush(); // kirim chunk video yang belum terupload (best-effort)
             if (!this.isSubmitting) {
                 e.preventDefault();
                 e.returnValue = 'Ujian sedang berlangsung! Apakah Anda yakin ingin keluar?';
                 return e.returnValue;
             }
         });
+        // pagehide: lebih andal dari beforeunload (mobile/Safari), selalu terpicu saat tab ditutup
+        window.addEventListener('pagehide', () => { this.videoBeaconFlush(); });
     }
 
     /* -------------------------------------------------------------- */

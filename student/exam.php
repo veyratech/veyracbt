@@ -283,6 +283,10 @@ $maxViolations   = (int)$session['max_violations'];
                 <span id="webcamIndicatorDot" style="width:8px;height:8px;border-radius:50%;background:#94a3b8;display:inline-block;"></span>
                 <span id="webcamStatusBadge">Memuat kamera&hellip;</span>
             </div>
+            <div id="videoRecBadge" style="display:none;margin-top:6px;font-size:11px;font-weight:600;color:#ef4444;line-height:1.4;">
+                &#128309; Perekaman video pengawasan aktif
+                <span style="color:#94a3b8;font-weight:400;">&mdash; rekaman disimpan sebagai bukti &amp; dihapus otomatis maks. 7 hari setelah selesai</span>
+            </div>
         </div>
     </div>
 </div>
@@ -351,6 +355,30 @@ $maxViolations   = (int)$session['max_violations'];
 </div>
 
 <script src="../assets/js/exam-engine.js?v=<?= $engineV ?>&t=<?= time() ?>"></script>
+<?php
+// ── Rekaman video pengawasan (MediaRecorder chunked) ─────────────
+// Toggle per-ujian: exams.record_video (default ON bila kolom belum ada).
+// videoChunkStart: jumlah chunk yang sudah terupload (offset saat halaman
+// dibuka ulang di tengah sesi, agar nomor chunk tidak menimpa yang lama).
+$recordVideoOn   = false;
+$videoChunkStart = 0;
+if (!$practiceMode) {
+    try {
+        $rv = Database::fetchColumn("SELECT record_video FROM exams WHERE id = ?", [(int)($session['exam_id'] ?? 0)]);
+        $recordVideoOn = ($rv === null || (int)$rv === 1);
+    } catch (Throwable $e) {
+        $recordVideoOn = true; // kolom belum ada (migrasi belum jalan) → pakai default ON
+    }
+    if ($recordVideoOn) {
+        try {
+            $vc = Database::fetchColumn("SELECT video_chunks FROM exam_sessions WHERE id = ? AND student_id = ?", [$sessionId, (int)$student['id']]);
+            $videoChunkStart = (int)$vc;
+        } catch (Throwable $e) {
+            $videoChunkStart = 0;
+        }
+    }
+}
+?>
 <script>
 (function () {
     window.engine = new CBTEngine({
@@ -365,7 +393,9 @@ $maxViolations   = (int)$session['max_violations'];
         finishUrl:        'finish.php',
         csrfToken:        <?= json_encode(Helper::csrfToken()) ?>,
         extraTimeMinutes: <?= (int)($session['extra_time_minutes'] ?? 0) ?>,
-        isPractice:       <?= $practiceMode ? 'true' : 'false' ?>
+        isPractice:       <?= $practiceMode ? 'true' : 'false' ?>,
+        recordVideo:      <?= $recordVideoOn ? 'true' : 'false' ?>,
+        videoChunkStart:  <?= $videoChunkStart ?>
     });
 
     // Tombol layar penuh di topbar portal (jika ikut dirender)

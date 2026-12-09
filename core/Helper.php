@@ -865,6 +865,58 @@ class Helper {
         }
     }
 
+    /**
+     * Migrasi idempoten kolom fitur "Rekaman Video Pengawasan"
+     * (MediaRecorder chunked). Dipanggil dari admin/_bootstrap.php dan
+     * student/api-save.php (action upload_webcam_video) — aman diulang.
+     */
+    public static function ensureVideoColumns(): void {
+        static $done = false;
+        if ($done) return;
+        $done = true;
+        if (!class_exists('Database')) {
+            require_once __DIR__ . '/Database.php';
+        }
+        try {
+            $col = static function (string $table, string $col): bool {
+                $n = Database::fetchColumn(
+                    "SELECT COUNT(*) FROM information_schema.columns
+                     WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?",
+                    [$table, $col]
+                );
+                return (int)$n > 0;
+            };
+            if (!$col('exams', 'record_video')) {
+                Database::query("ALTER TABLE exams ADD COLUMN record_video TINYINT(1) NOT NULL DEFAULT 1");
+            }
+            if (!$col('exam_sessions', 'video_chunks')) {
+                Database::query("ALTER TABLE exam_sessions ADD COLUMN video_chunks INT NOT NULL DEFAULT 0");
+            }
+            if (!$col('exam_sessions', 'video_mime')) {
+                Database::query("ALTER TABLE exam_sessions ADD COLUMN video_mime VARCHAR(64) NULL");
+            } else {
+                // Kolom sudah ada dari migrasi lama (VARCHAR 16 terlalu pendek
+                // utk 'video/webm;codecs=vp8' = 21 char) → perlebar.
+                $len = (int)Database::fetchColumn(
+                    "SELECT COALESCE(CHARACTER_MAXIMUM_LENGTH, 0)
+                     FROM information_schema.columns
+                     WHERE table_schema = DATABASE()
+                       AND table_name = 'exam_sessions'
+                       AND column_name = 'video_mime'",
+                    []
+                );
+                if ($len > 0 && $len < 64) {
+                    Database::query("ALTER TABLE exam_sessions MODIFY COLUMN video_mime VARCHAR(64) NULL");
+                }
+            }
+            if (!$col('exam_sessions', 'video_last_at')) {
+                Database::query("ALTER TABLE exam_sessions ADD COLUMN video_last_at DATETIME NULL");
+            }
+        } catch (Throwable $e) {
+            error_log('[video-columns-migration] ' . $e->getMessage());
+        }
+    }
+
     public static function cacheBust(string $url): string {
         if (empty($url) || str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
             return $url;

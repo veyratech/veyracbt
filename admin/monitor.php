@@ -1287,6 +1287,37 @@ $monStep('D. layout admin (header + sidebar)');
             <button type="button" class="btn btn-outline btn-sm" style="color: #94a3b8; border-color: #334155;" data-close-modal onclick="closeReplayModal()">&times;</button>
         </div>
         <div class="modal-body" style="padding: 18px; background: #0b1120;">
+            <!-- Tab: Video (MediaRecorder chunked) & Frame (slideshow 20 dtk, fallback) -->
+            <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+                <button type="button" class="btn btn-sm" id="replayTabVideo" style="display: none; min-width: 96px; background: #2563eb; color: #fff;" onclick="replaySwitchTab('video')">&#127909; Video</button>
+                <button type="button" class="btn btn-outline btn-sm" id="replayTabFrames" style="min-width: 96px; color: #cbd5e1; border-color: #334155;" onclick="replaySwitchTab('frames')">&#128444;&#65039; Frame</button>
+            </div>
+
+            <!-- PANEL VIDEO: chunk webm/mp4 diputar berurutan (chain on ended) -->
+            <div id="replayVideoPanel" style="display: none;">
+                <div style="position: relative; background: #0f172a; border-radius: 10px; overflow: hidden; aspect-ratio: 4/3;">
+                    <video id="replayVideo" controls playsinline style="width: 100%; height: 100%; background: #000;"></video>
+                    <div id="videoChunkInfo" style="position: absolute; bottom: 10px; left: 10px; background: rgba(15,23,42,0.8); color: #f8fafc; font-family: monospace; font-size: 11.5px; padding: 4px 9px; border-radius: 4px; display: none;"></div>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center; margin-top: 14px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-sm" id="videoPlayBtn" style="background: #2563eb; color: #fff; min-width: 88px;" onclick="videoToggle()">&#9654; Putar</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="color: #cbd5e1; border-color: #334155;" title="Chunk sebelumnya" onclick="videoStep(-1)">&#9198;</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="color: #cbd5e1; border-color: #334155;" title="Chunk berikutnya" onclick="videoStep(1)">&#9197;</button>
+                    <label style="font-size: 12px; color: #94a3b8; display: inline-flex; align-items: center; gap: 6px;">
+                        Kecepatan
+                        <select id="videoSpeed" onchange="videoApplySpeed()" style="background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 4px 8px; font-size: 12px;">
+                            <option value="0.5">0,5x</option>
+                            <option value="1" selected>1x</option>
+                            <option value="2">2x</option>
+                            <option value="4">4x</option>
+                        </select>
+                    </label>
+                </div>
+                <div id="videoMeta" style="font-size: 11px; color: #64748b; margin-top: 10px; line-height: 1.5;"></div>
+            </div>
+
+            <!-- PANEL FRAME (slideshow 20 detik, fallback browser tanpa MediaRecorder) -->
+            <div id="replayFramePanel">
             <div style="position: relative; background: #0f172a; border-radius: 10px; overflow: hidden; aspect-ratio: 4/3;">
                 <img id="replayImg" src="" alt="Frame rekaman" style="width: 100%; height: 100%; object-fit: cover; display: none;">
                 <div id="replayEmpty" style="text-align: center; color: #64748b; padding: 20px; font-size: 13px;">
@@ -1313,9 +1344,10 @@ $monStep('D. layout admin (header + sidebar)');
                 <div id="replayBar" style="height: 100%; width: 0%; background: #3b82f6; transition: width .2s;"></div>
             </div>
             <div id="replayMeta" style="font-size: 11px; color: #64748b; margin-top: 10px; line-height: 1.5;"></div>
+            </div><!-- /replayFramePanel -->
         </div>
         <div class="modal-footer" style="background: #0f172a; border-top: 1px solid #1e293b; display: flex; justify-content: space-between;">
-            <span style="font-size: 11.5px; color: #64748b;">Frame direkam otomatis &bull; ±20 dtk/frame &bull; maks 540 frame (~3 jam)</span>
+            <span style="font-size: 11.5px; color: #64748b;">Video: chunk &plusmn;30 dtk &bull; Frame: &plusmn;20 dtk (fallback) &bull; Retensi 7 hari</span>
             <button type="button" class="btn btn-outline btn-sm" style="color: #cbd5e1; border-color: #334155;" data-close-modal onclick="closeReplayModal()">Tutup</button>
         </div>
     </div>
@@ -1349,6 +1381,20 @@ function openReplayModal(sessionId, studentName) {
     document.getElementById('replayBar').style.width = '0%';
     document.getElementById('replayMeta').textContent = '';
     document.getElementById('replayPlayBtn').textContent = '▶ Putar';
+
+    // Reset tab video
+    videoState.sessionId = sessionId;
+    videoState.chunks = 0;
+    videoState.idx = 0;
+    videoState.mime = null;
+    const vReset = document.getElementById('replayVideo');
+    if (vReset) { vReset.removeAttribute('src'); vReset.load(); }
+    const vcInfo = document.getElementById('videoChunkInfo');
+    if (vcInfo) vcInfo.style.display = 'none';
+    const vmMeta = document.getElementById('videoMeta');
+    if (vmMeta) vmMeta.textContent = '';
+    const vpBtn = document.getElementById('videoPlayBtn');
+    if (vpBtn) vpBtn.textContent = '▶ Putar';
     modal.classList.add('show');
 
     fetch('api-webcam-replay.php?session_id=' + sessionId)
@@ -1356,6 +1402,21 @@ function openReplayModal(sessionId, studentName) {
         .then(data => {
             const s = data.session || {};
             replayState.frames = data.frames || [];
+
+            // Tab Video: tampil bila ada chunk rekaman (MediaRecorder)
+            const vid = data.video || {};
+            videoState.chunks = Number(vid.chunks) || 0;
+            videoState.mime = vid.mime || null;
+            const hasVideo = videoState.chunks > 0;
+            const tabV = document.getElementById('replayTabVideo');
+            if (tabV) tabV.style.display = hasVideo ? 'inline-block' : 'none';
+            replaySwitchTab(hasVideo ? 'video' : 'frames');
+            if (hasVideo) {
+                document.getElementById('videoMeta').textContent =
+                    'Rekaman video: ' + videoState.chunks + ' chunk (±30 dtk/chunk) • ' + (vid.mime || 'video') +
+                    ' • durasi ≈ ' + Math.max(1, Math.round(videoState.chunks * 30 / 60)) + ' menit';
+            }
+
             document.getElementById('replayStudentNis').textContent = s.nis ? ('NIS: ' + s.nis) : '';
             if (replayState.frames.length === 0) {
                 emptyEl.textContent = 'Belum ada frame rekaman untuk sesi ini (kamera mati/ditolak, atau rekaman belum dimulai).';
@@ -1437,8 +1498,102 @@ function replayStep(dir) {
     replayShowFrame(st.idx + dir);
 }
 
+/* ── TAB VIDEO: chunk MediaRecorder diputar berurutan ── */
+const videoState = { chunks: 0, idx: 0, sessionId: 0, mime: null };
+
+function videoChunkUrl(n) {
+    return 'webcam-video-chunk.php?session_id=' + videoState.sessionId + '&n=' + n + '&t=' + Date.now();
+}
+
+function videoLoadChunk(n, autoplay) {
+    const v = document.getElementById('replayVideo');
+    if (!v || n < 1 || n > videoState.chunks) return;
+    videoState.idx = n;
+    v.src = videoChunkUrl(n);
+    v.playbackRate = parseFloat(document.getElementById('videoSpeed').value, 10) || 1;
+    const info = document.getElementById('videoChunkInfo');
+    if (info) {
+        info.style.display = 'block';
+        info.textContent = 'Chunk ' + n + ' / ' + videoState.chunks;
+    }
+    if (autoplay) v.play().catch(function () {});
+}
+
+function videoOnEnded() {
+    const v = document.getElementById('replayVideo');
+    if (videoState.idx < videoState.chunks) {
+        videoLoadChunk(videoState.idx + 1, true); // lanjut ke chunk berikutnya
+    } else {
+        if (v) { v.pause(); }
+        const b = document.getElementById('videoPlayBtn');
+        if (b) b.textContent = '\u25B6 Ulang';
+    }
+}
+
+function videoSetPlaying(p) {
+    const b = document.getElementById('videoPlayBtn');
+    if (b) b.textContent = p ? '\u23F8 Jeda' : '\u25B6 Putar';
+}
+
+function videoToggle() {
+    if (videoState.chunks === 0) return;
+    const v = document.getElementById('replayVideo');
+    if (!v) return;
+    if (v.paused) {
+        if (!v.src || v.ended) {
+            const startAt = (videoState.idx >= videoState.chunks) ? 1 : videoState.idx;
+            videoLoadChunk(startAt || 1, true);
+        } else {
+            v.play().catch(function () {});
+        }
+        videoSetPlaying(true);
+    } else {
+        v.pause();
+        videoSetPlaying(false);
+    }
+}
+
+function videoStep(dir) {
+    if (videoState.chunks === 0) return;
+    const v = document.getElementById('replayVideo');
+    if (v) v.pause();
+    videoSetPlaying(false);
+    const next = Math.max(1, Math.min(videoState.chunks, videoState.idx + dir));
+    videoLoadChunk(next, false);
+}
+
+function videoApplySpeed() {
+    const v = document.getElementById('replayVideo');
+    if (!v) return;
+    v.playbackRate = parseFloat(document.getElementById('videoSpeed').value, 10) || 1;
+}
+
+function replaySwitchTab(mode) {
+    const isVideo = (mode === 'video');
+    const vp = document.getElementById('replayVideoPanel');
+    const fp = document.getElementById('replayFramePanel');
+    const bv = document.getElementById('replayTabVideo');
+    const bf = document.getElementById('replayTabFrames');
+    if (vp) vp.style.display = isVideo ? 'block' : 'none';
+    if (fp) fp.style.display = isVideo ? 'none' : 'block';
+    if (bv) bv.style.cssText = 'display: inline-block; min-width: 96px; ' + (isVideo ? 'background: #2563eb; color: #fff; border-color: #2563eb;' : 'background: transparent; color: #cbd5e1; border-color: #334155;');
+    if (bf) bf.style.cssText = 'display: inline-block; min-width: 96px; ' + (!isVideo ? 'background: #2563eb; color: #fff; border-color: #2563eb;' : 'background: transparent; color: #cbd5e1; border-color: #334155;');
+    if (!isVideo) {
+        const v = document.getElementById('replayVideo');
+        if (v) v.pause(); // jangan tetap bunyi saat pindah ke tab frame
+    }
+}
+
+// Listener 'ended' chunk video — attach sekali (element persisten)
+(function () {
+    const v = document.getElementById('replayVideo');
+    if (v) v.addEventListener('ended', function () { videoOnEnded(); });
+})();
+
 function closeReplayModal() {
     replayStop();
+    const v = document.getElementById('replayVideo');
+    if (v) v.pause();
     const modal = document.getElementById('modalReplay');
     if (modal) modal.classList.remove('show');
 }

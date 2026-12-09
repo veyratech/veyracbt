@@ -46,6 +46,10 @@ try {
     error_log('[teacher-subjects-migration] ' . $e->getMessage());
 }
 
+// ── AUTO MIGRATION: rekaman video pengawasan (MediaRecorder chunked) ──
+// exams.record_video (toggle per-ujian) + exam_sessions.video_chunks/_mime/_last_at.
+Helper::ensureVideoColumns();
+
 // Generate token + mirror cookie SEKARANG (sebelum HTML di-output), agar
 // Set-Cookie belum terlambat. Ini membuat "form terakhir" selalu recoverable
 // walau sesi berubah (SSO re-login / idle) — lihat Helper::csrfToken/verifyCsrf.

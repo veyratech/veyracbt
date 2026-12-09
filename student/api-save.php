@@ -435,5 +435,100 @@ if ($action === 'upload_webcam') {
     exit;
 }
 
+/* ────────────────────────────────────────────────────────────────
+ * REKAMAN VIDEO WEBCAM (MediaRecorder chunked) — Putar Ulang Video
+ * Chunk ~30 dtk @ ±100 kbps (base64 di JSON, < 1 MB/request).
+ * Simpan ke assets/uploads/webcam-video/sess_<id>/chunk_NNNN.<ext>.
+ * Retensi: bin/cleanup-video.php (hapus sesi selesai > 7 hari).
+ * ──────────────────────────────────────────────────────────────── */
+if ($action === 'upload_webcam_video') {
+    if ($isPractice) {
+        echo json_encode(['success' => false, 'ignored' => true]);
+        exit;
+    }
+    // Sesi sudah selesai/diblokir → hentikan antrean upload di client
+    if ($status !== 'in_progress') {
+        echo json_encode(['success' => true, 'ignored' => true]);
+        exit;
+    }
+
+    Helper::ensureVideoColumns();
+
+    // Toggle per-ujian (kolom belum ada → default 1 = ON)
+    $recVideo = 1;
+    if ((int)($session['exam_id'] ?? 0) > 0) {
+        try {
+            $rv = Database::fetchColumn("SELECT record_video FROM exams WHERE id = ?", [(int)$session['exam_id']]);
+            if ($rv !== null) $recVideo = (int)$rv;
+        } catch (Throwable $e) {
+            $recVideo = 1; // kolom record_video belum ada (migrasi gagal) → ON
+        }
+    }
+    if ($recVideo === 0) {
+        echo json_encode(['success' => true, 'disabled' => true]);
+        exit;
+    }
+
+    $chunkNo = (int)($data['chunk_no'] ?? 0);
+    $mime    = (string)($data['mime'] ?? '');
+    $b64     = (string)($data['video_data'] ?? '');
+    if ($chunkNo <= 0 || $chunkNo > 5000) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => 'Nomor chunk tidak valid']);
+        exit;
+    }
+    $validMimes = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
+    if (!in_array($mime, $validMimes, true)) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => 'Mime type rekaman tidak dikenali']);
+        exit;
+    }
+    $bin = base64_decode($b64, true);
+    if ($bin === false || strlen($bin) < 2000 || strlen($bin) > 8 * 1024 * 1024) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => 'Data chunk video tidak valid']);
+        exit;
+    }
+
+    // Throttle: min 5 detik antar chunk (anti spam kuota disk)
+    $lastAt = $session['video_last_at'] ?? null;
+    if ($chunkNo > 1 && $lastAt && (time() - strtotime($lastAt)) < 5) {
+        echo json_encode(['success' => false, 'throttled' => true]);
+        exit;
+    }
+
+    $ext = (strpos($mime, 'mp4') !== false) ? 'mp4' : 'webm';
+    $vdir = __DIR__ . '/../assets/uploads/webcam-video/sess_' . $sessionId;
+    if (!is_dir($vdir)) {
+        if (!@mkdir($vdir, 0755, true)) {
+            error_log('[replay-video] gagal mkdir ' . $vdir . ' — ' . (error_get_last()['message'] ?? 'izin/permission FPM'));
+            echo json_encode(['success' => false, 'error' => 'Gagal menyiapkan direktori rekaman']);
+            exit;
+        }
+    }
+    $vfile = $vdir . '/chunk_' . str_pad((string)$chunkNo, 4, '0', STR_PAD_LEFT) . '.' . $ext;
+    if (@file_put_contents($vfile, $bin, LOCK_EX) === false) {
+        error_log('[replay-video] gagal simpan chunk ' . $vfile);
+        echo json_encode(['success' => false, 'error' => 'Gagal menyimpan chunk video']);
+        exit;
+    }
+
+    // Update best-effort: file sudah tersimpan — kegagalan DB (mis. kolom
+    // belum migrasi / privilege) tidak boleh menggagalkan upload (500),
+    // cukup log; tab Video di monitor akan muncul setelah migrasi jalan.
+    try {
+        Database::update('exam_sessions', [
+            'video_chunks'  => max($chunkNo, (int)($session['video_chunks'] ?? 0)),
+            'video_mime'    => $mime,
+            'video_last_at' => date('Y-m-d H:i:s'),
+        ], 'id = ? AND tenant_id = ?', [$sessionId, $tenantId]);
+    } catch (Throwable $e) {
+        error_log('[replay-video] update metadata chunk gagal: ' . $e->getMessage());
+    }
+
+    echo json_encode(['success' => true, 'chunk' => $chunkNo]);
+    exit;
+}
+
 http_response_code(400);
 echo json_encode(['success' => false, 'error' => 'Aksi tidak dikenal: ' . $action]);
