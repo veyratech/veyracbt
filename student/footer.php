@@ -244,7 +244,7 @@ html[data-theme="dark"] .bnav-item.active{color:#A5B4FC;background:rgba(99,102,2
     </a>
 </nav>
 
-<script src="../assets/js/student-portal.js?v=<?= filemtime(__DIR__.'/../assets/js/student-portal.js') ?>&t=<?= time() ?>"></script>
-<script src="../assets/js/pwa.js?v=<?= filemtime(__DIR__.'/../assets/js/pwa.js') ?>&t=<?= time() ?>"></script>
+<script src="../assets/js/student-portal.js?v=<?= filemtime(__DIR__.'/../assets/js/student-portal.js') ?>"></script>
+<script src="../assets/js/pwa.js?v=<?= filemtime(__DIR__.'/../assets/js/pwa.js') ?>"></script>
 </body>
 </html>

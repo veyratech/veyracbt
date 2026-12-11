@@ -877,6 +877,10 @@ class Helper {
         if (!class_exists('Database')) {
             require_once __DIR__ . '/Database.php';
         }
+        // STEADY-STATE SKIP: marker < 24 jam → tidak sentuh DB sama sekali.
+        // Tanpa marker, setiap request menjalankan 3-5 query information_schema —
+        // amplifier beban DB saat ratusan siswa login bersamaan (awal ujian).
+        if (self::migrationMarkerFresh('video-columns')) return;
         try {
             $col = static function (string $table, string $col): bool {
                 $n = Database::fetchColumn(
@@ -912,6 +916,8 @@ class Helper {
             if (!$col('exam_sessions', 'video_last_at')) {
                 Database::query("ALTER TABLE exam_sessions ADD COLUMN video_last_at DATETIME NULL");
             }
+            // Cek (atau ALTER) sukses → cap marker; 24 jam berikutnya gratis.
+            self::stampMigrationMarker('video-columns');
         } catch (Throwable $e) {
             error_log('[video-columns-migration] ' . $e->getMessage());
         }
@@ -946,6 +952,10 @@ class Helper {
         if (!class_exists('Database')) {
             require_once __DIR__ . '/Database.php';
         }
+        // STEADY-STATE SKIP: marker < 24 jam → tidak sentuh DB sama sekali
+        // (hemat 1 query information_schema per request — penting saat
+        // ratusan siswa membuka portal bersamaan di awal ujian).
+        if (self::migrationMarkerFresh('tenant-theme')) return;
         try {
             $exists = (int)Database::fetchColumn(
                 "SELECT COUNT(*) FROM information_schema.columns
@@ -957,9 +967,41 @@ class Helper {
             if (!$exists) {
                 Database::query("ALTER TABLE tenants ADD COLUMN theme_color VARCHAR(9) NULL");
             }
+            // Cek (atau ALTER) sukses → cap marker; 24 jam berikutnya gratis.
+            self::stampMigrationMarker('tenant-theme');
         } catch (Throwable $e) {
             error_log('[tenant-theme-migration] ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Marker file migrasi (steady-state skip).
+     * Jika storage/.migrations/<name>.done ada dan umurnya < 24 jam,
+     * pemeriksaan/ALTER database untuk migrasi itu dilewati total —
+     * nol query DB per request. Marker dibuat pertama kali setelah
+     * migrasi sukses, lalu otomatis "kedaluwarsa" setelah 24 jam
+     * (jadi host baru / re-import DB tetap aman diverifikasi ulang).
+     */
+    private static function migrationMarkerFresh(string $name): bool {
+        $file = dirname(__DIR__) . '/storage/.migrations/' . $name . '.done';
+        if (is_file($file)) {
+            $mtime = (int)@filemtime($file);
+            if ($mtime > 0 && (time() - $mtime) < 86400) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function stampMigrationMarker(string $name): void {
+        $dir = dirname(__DIR__) . '/storage/.migrations';
+        if (!is_dir($dir)) {
+            if (!@mkdir($dir, 0750, true) && !is_dir($dir)) return; // tanpa folder → tetap safe (fallback ke cek DB)
+        }
+        if (!file_exists($dir . '/.htaccess')) {
+            @file_put_contents($dir . '/.htaccess', "Require all denied\n");
+        }
+        @file_put_contents($dir . '/' . $name . '.done', date('Y-m-d H:i:s') . PHP_EOL);
     }
 
     /**

@@ -69,7 +69,7 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css?v=<?= filemtime(__DIR__.'/../assets/css/style.css') ?>&t=<?= time() ?>">
+    <link rel="stylesheet" href="../assets/css/style.css?v=<?= filemtime(__DIR__.'/../assets/css/style.css') ?>">
     <style>
         :root{--primary:<?= $brand ?>;--primary-mid:<?= $brandMid ?>;--primary-deep:<?= $brandDeep ?>;--primary-light:<?= $brandLight ?>;--bg:#f0f4f8;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;}
         html[data-theme="dark"]{--bg:#0b1120;--card:#131d33;--text:#f1f5f9;--muted:#94a3b8;--border:#1e293b;}

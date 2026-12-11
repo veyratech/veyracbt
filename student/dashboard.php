@@ -955,6 +955,6 @@ html[data-theme="dark"] .subj-item { background:#10162A; }
 
 <!-- Controller dashboard (tombol Mulai Kerjakan / data-modal-open, countdown, stat switcher).
      Sebelumnya TIDAK pernah di-load — makanya tombol "Mulai Kerjakan" mati. -->
-<script src="../assets/js/dashboard.js?v=<?= filemtime(__DIR__ . '/../assets/js/dashboard.js') ?>&t=<?= time() ?>"></script>
+<script src="../assets/js/dashboard.js?v=<?= filemtime(__DIR__ . '/../assets/js/dashboard.js') ?>"></script>
 
 <?php require_once __DIR__ . '/footer.php'; ?>

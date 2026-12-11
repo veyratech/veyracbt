@@ -180,7 +180,7 @@ $violationsNow   = (int)$session['total_violations'];
 $maxViolations   = (int)$session['max_violations'];
 ?>
 
-<link rel="stylesheet" href="../assets/css/exam.css?v=<?= $examCssV ?>&t=<?= time() ?>">
+<link rel="stylesheet" href="../assets/css/exam.css?v=<?= $examCssV ?>">
 <style>
     /* Penyesuaian lokal host engine */
     .webcam-box { font-size:11px;color:var(--muted); }
@@ -354,7 +354,7 @@ $maxViolations   = (int)$session['max_violations'];
     </div>
 </div>
 
-<script src="../assets/js/exam-engine.js?v=<?= $engineV ?>&t=<?= time() ?>"></script>
+<script src="../assets/js/exam-engine.js?v=<?= $engineV ?>"></script>
 <?php
 // ── Rekaman video pengawasan (MediaRecorder chunked) ─────────────
 // Toggle per-ujian: exams.record_video (default ON bila kolom belum ada).

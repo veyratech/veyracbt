@@ -17,6 +17,13 @@ logs/
 # Rate limits (generated at runtime)
 storage/rate_limits/
 
+# PWA splash render cache (dibuat otomatis saat splash pertama kali di-render,
+# per-ganti-konten sekolah + housekeeping 7 hari) — JANGAN commit
+pwa/cache/
+
+# Marker migrasi (dibuat otomatis oleh Helper::stampMigrationMarker, TTL 24 jam)
+storage/.migrations/
+
 # Uploaded files — per-tenant, bukan bagian dari source code
 assets/uploads/logos/*
 assets/uploads/students/*

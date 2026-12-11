@@ -561,6 +561,6 @@ $photoUrl = !empty($student['photo']) ? '../' . ltrim($student['photo'], '/') : 
     });
 })();
 </script>
-<script src="../assets/js/pwa.js?v=<?= filemtime(__DIR__.'/../assets/js/pwa.js') ?>&t=<?= time() ?>"></script>
+<script src="../assets/js/pwa.js?v=<?= filemtime(__DIR__.'/../assets/js/pwa.js') ?>"></script>
 </body>
 </html>

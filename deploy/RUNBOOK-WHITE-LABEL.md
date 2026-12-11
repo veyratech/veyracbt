@@ -119,3 +119,57 @@ Tujuan: kecepatan siswa di seluruh Indonesia + proteksi dasar. Konfigurasi:
 3. Jalankan sekali manual untuk uji: `php ~/public_html/cbt/bin/cleanup-video.php` (via SSH).
 4. Daftarkan cron retensi (§6).
 5. Smoke test satu subdomain sekolah sesuai §2.3.
+
+---
+
+## 8. Koneksi Terputus saat Banyak Siswa Login Bersamaan (login storm)
+
+Gejala: saat seluruh siswa login serentak (awal ujian), koneksi sering "putus"/
+hangs Padahal jaringan (internet sekolah) normal. Ini **bukan** bug jaringan —
+penyebabnya di sisi server & beratnya per-request saat concurrent melonjak:
+
+### Penyebab (diurutkan dari yang paling mungkin)
+
+1. **Limit concurrency shared hosting** — PHP-FPM `pm.max_children` default kecil
+   (sering 5), MySQL `max_user_connections` (batas per user cPanel, biasanya 20–50),
+   dan Entry-Process Limit akun (CloudLinux/LVE). Saat 100+ login/menit, antrian
+   request menumpuk → browser timeout → "koneksi putus". **Ini di luar kode** —
+   harus dinaikkan oleh pihak hosting (lihat checklist di bawah).
+2. **CSS tak pernah ter-cache (sudah difix di commit performa)** — link
+   `style.css?v=...&t=<?= time() ?>` & `exam.css?...&t=<?= time() ?>` membuat URL
+   berubah tiap detik → setiap navigasi siswa men-download ulang CSS penuh.
+   Saat login storm, amplifikasi bandwidth & koneksi HTTP sangat besar.
+   ✅ Fix: parameter `&t=time()` dihapus (cache busting cukup `?v=filemtime`).
+3. **Query `information_schema` di SETIAP request (sudah difix)** — cek kolom migrasi
+   (`ensureVideoColumns`, `ensureTenantThemeColumn`) berjalan tiap halaman dibuka.
+   ✅ Fix: file marker `storage/.migrations/*.done` — setelah migrasi sukses sekali,
+   24 jam berikutnya **nol query DB** per request (marker kedaluwarsa otomatis).
+4. **Render GD berat per request di `pwa/splash.php` (sudah difix)** — splash 1080×1920
+   dirender ulang tiap cache browser kedaluwarsa (5 menit) → CPU spike saat banyak
+   PWA terbuka serentak. ✅ Fix: hasil GD di-cache ke file `pwa/cache/` (key = hash
+   konten), GD hanya jalan saat konten berubah; `flock()` mencegah render gandakan.
+
+### Checklist sisi hosting (minta ke hoster / atur di cPanel)
+
+- [ ] **PHP-FPM**: naikkan `pm.max_children` (mis. 25–50 sesuai RAM; rumus:
+      `max_children ≈ (RAM per PHP - 50MB) / ~30MB`). Di cPanel: *Software →
+      MultiPHP* tidak memapernya → minta hoster, atau via SSH edit
+      `/opt/cpanel/ea-phpXX/root/etc/php-fpm.d/www.conf`.
+- [ ] **MySQL**: minta hoster naikkan `max_user_connections` untuk user DB Anda
+      (batas global server tetap berlaku).
+- [ ] **Entry-Process Limit / Throttling**: cPanel → *Metrics → Throttling* &
+      *Resource Usage* — cek apakah limit entry-process tercapai saat login storm;
+      minta hoster naikkan limitnya.
+- [ ] **OPcache aktif & jumbo**: pastikan `opcache.enable=1`,
+      `opcache.memory_consumption` ≥ 128, `opcache.max_accelerated_scripts` ≥ 20000.
+- [ ] **LiteSpeed vs Apache**: jika host memakai LiteSpeed, sesuaikan
+      `lsapi`/`lscache` (minta hoster) — efeknya sama dengan PHP-FPM.
+- [ ] **Cloudflare** (§5): CDN meredam beban statis dari uplink sekolah; tetap
+      bypass cache untuk route dinamis.
+
+### Mitigasi di sisi sekolah (tanpa coding)
+
+- Stagger awal ujian: bagi login per kelas/jam (mis. 5 menit antar angkatan) —
+  antrian tak menumpuk serentak.
+- Pastikan siswa membuka lewat **satu** tab (PWA atau browser) — multi-tab
+  memperbanyak koneksi ganda.
