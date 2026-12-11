@@ -801,6 +801,7 @@ $ssoLoginUrl = sso()->getLoginUrl();
             <!-- Footer notes -->
             <div class="login-footer-notes">
                 Butuh bantuan teknis ujian? Hubungi Proktor / Tim IT Sekolah
+                &nbsp;·&nbsp; <a href="landing.php" style="color:var(--primary-blue);text-decoration:none;font-weight:600;">Lihat fitur &amp; coba demo &rarr;</a>
             </div>
 
         </div>

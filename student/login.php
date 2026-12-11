@@ -262,6 +262,17 @@ body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:ce
             <div class="alert-box alert-danger"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
 
+        <?php if (!empty($loginTenant['code']) && strtoupper((string)$loginTenant['code']) === 'DEMO'): ?>
+        <!-- Akun demo: hanya muncul saat halaman login teresolusi ke tenant DEMO -->
+        <div class="alert-box" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.4);color:#075985;font-size:13px;margin-bottom:16px;">
+            <span><b>Portal demo.</b> NIS <b style="font-family:ui-monospace,Consolas,monospace;">demo2026</b> · sandi <b style="font-family:ui-monospace,Consolas,monospace;">demo123</b></span>
+            <button type="button" onclick="document.getElementById('nisInput').value='demo2026';document.getElementById('passwordInput').value='demo123';"
+                style="margin-left:auto;border:1px solid rgba(7,89,133,.35);background:#fff;color:#075985;font-weight:700;font-size:12px;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;">
+                Isi otomatis
+            </button>
+        </div>
+        <?php endif; ?>
+
         <form method="POST" action="" autocomplete="on" id="loginForm">
             <?= Helper::csrfField() ?>
             <div class="input-underline-group">

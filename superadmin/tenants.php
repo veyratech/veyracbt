@@ -302,6 +302,9 @@ document.addEventListener('DOMContentLoaded', function() {
                             <td><?= $idx + 1 ?></td>
                             <td>
                                  <b><?= htmlspecialchars($t['name'] ?? '-') ?></b>
+                                 <?php if (strtoupper((string)($t['code'] ?? '')) === 'DEMO'): ?>
+                                     <span style="background:#0ea5e9;color:#fff;font-size:9px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:2px 8px;vertical-align:1px;">DEMO</span>
+                                 <?php endif; ?>
                                  <div style="font-size: 11px; color: var(--text-muted);">
                                      Kode: <code><?= htmlspecialchars($t['code']) ?></code> | Slug: <code><?= htmlspecialchars($t['slug']) ?></code>
                                  </div>
