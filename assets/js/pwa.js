@@ -6,12 +6,27 @@
     'use strict';
 
     // ── SERVICE WORKER ──────────────────────────────────────────────────
-    // sw.js hanya intercept URL berisi '/cbtonline/' → di LIVE (path root)
-    // ini sama dengan PURE NETWORK PASS-THROUGH: data ujian selalu fresh.
-    // Registrasi dibutuhkan agar browser menampilkan prompt install aplikasi.
+    // sw.js v4: BASE di-derivasikan dari scope (lokal /cbtonline/ vs live /),
+    // aset cache SWR, halaman network-first + offline fallback, data POST/API
+    // selalu network-only. Registrasi dibutuhkan agar browser menampilkan
+    // prompt install aplikasi.
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
             navigator.serviceWorker.register('../sw.js', { scope: '../' })
+                .then(function (reg) {
+                    // Update otomatis: saat SW baru terunduh, langsung activate
+                    // (tanpa menunggu reload manual dua kali).
+                    reg.addEventListener('updatefound', function () {
+                        var nw = reg.installing;
+                        if (!nw) return;
+                        nw.addEventListener('statechange', function () {
+                            if (nw.state === 'installed' && reg.waiting) {
+                                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                            }
+                        });
+                    });
+                    updateSwStatus(reg);
+                })
                 .catch(function () { /* SW gagal — halaman tetap normal */ });
         });
     }

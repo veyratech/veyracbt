@@ -577,7 +577,19 @@ html[data-theme="dark"] .subj-item { background:#10162A; }
 <?php else:
     $nextUp = !empty($upcomingExams) ? $upcomingExams[0] : null;
 ?>
-<?php if ($nextUp): $nSts = strtotime($nextUp['start_time']); ?>
+<?php if ($nextUp): $nSts = strtotime($nextUp['start_time']);
+    // Pembukaan bertahap (stagger): hitung giliran mulai per siswa —
+    // harus SAMA PERSIS dengan gate di start.php (hash yang sama).
+    $staggerMin  = (int)($nextUp['stagger_minutes'] ?? 0);
+    $nPersonalTs = $nSts;
+    $staggerOn   = false;
+    if ($staggerMin > 0 && $nSts > 0) {
+        $staggerOn = true;
+        $nisKey   = (string)($student['nis'] ?: 'sid' . (int)$student['id']);
+        $delaySec = crc32('cbt-stagger-' . $nextUp['id'] . '-' . $nisKey) % ($staggerMin * 60);
+        $nPersonalTs = $nSts + $delaySec;
+    }
+?>
 <div class="live-card" data-rise style="--d:.05s">
     <div class="lc-header">
         <span class="lc-badge"><span class="lc-dot"></span>MENUNGGU UJIAN</span>
@@ -586,11 +598,17 @@ html[data-theme="dark"] .subj-item { background:#10162A; }
         <div class="lc-info">
             <div class="lc-title"><?= htmlspecialchars($nextUp['title']) ?></div>
             <div class="lc-subj"><?= htmlspecialchars($nextUp['subject_name']) ?> · <?= (int)$nextUp['duration_minutes'] ?> menit</div>
-            <div style="font-size:10.5px;color:#9CA3AF;margin-top:5px;">Token ujian akan dibagikan pengawas saat sesi dimulai.</div>
+            <div style="font-size:10.5px;color:#9CA3AF;margin-top:5px;">
+                <?php if ($staggerOn): ?>
+                    Pembukaan bertahap — giliran Anda pukul <b style="color:#4F46E5;"><?= date('H:i', $nPersonalTs) ?></b>. Token ujian akan dibagikan pengawas saat sesi dimulai.
+                <?php else: ?>
+                    Token ujian akan dibagikan pengawas saat sesi dimulai.
+                <?php endif; ?>
+            </div>
         </div>
         <div class="lc-timer">
-            <div class="lc-tl">Memulai Dalam</div>
-            <div class="lc-time" data-cd="<?= $nSts ?>">--:--:--</div>
+            <div class="lc-tl"><?= $staggerOn ? 'Giliran Anda Dalam' : 'Memulai Dalam' ?></div>
+            <div class="lc-time" data-cd="<?= $nPersonalTs ?>">--:--:--</div>
         </div>
         <a href="#jadwalMendatang" class="lc-btn">Lihat Jadwal</a>
     </div>

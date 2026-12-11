@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $maxViolations = max(1, (int)($_POST['max_violations'] ?? 3));
         $questionCount = max(0, (int)($_POST['question_count'] ?? 0));
         $questionCount = $questionCount > 0 ? $questionCount : null;
+        $staggerMinutes = max(0, min(120, (int)($_POST['stagger_minutes'] ?? 0)));
 
         if (empty($title) || $bankId <= 0) {
             Helper::setFlash('danger', 'Judul ujian dan bank soal wajib diisi.');
@@ -98,6 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'record_video'           => $recordVideo,
             'max_violations'         => $maxViolations,
             'question_count'         => $questionCount,
+            'stagger_minutes'        => $staggerMinutes,
         ];
 
         if ($action === 'create') {
@@ -184,6 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'record_video'             => (int)($orig['record_video'] ?? 1),
             'max_violations'           => (int)($orig['max_violations'] ?? 3),
             'question_count'           => $orig['question_count'] ?? null,
+            'stagger_minutes'          => (int)($orig['stagger_minutes'] ?? 0),
             'is_active'               => 1,
         ]);
         Helper::setFlash('success',
@@ -544,6 +547,9 @@ require_once __DIR__ . '/header.php';
                                         <b><?= (int)$ex['duration_minutes'] ?> mnt</b> &middot;
                                         <?= $ex['question_count'] ? (int)$ex['question_count'] . ' soal' : 'Semua soal' ?>
                                         &middot; Maks <?= (int)$ex['max_violations'] ?>x
+                                        <?php if ((int)($ex['stagger_minutes'] ?? 0) > 0): ?>
+                                            &middot; <span title="Pembukaan bertahap: siswa mulai tersebar dalam N menit setelah waktu mulai" style="color:#059669;font-weight:600;">Bertahap <?= (int)$ex['stagger_minutes'] ?>m</span>
+                                        <?php endif; ?>
                                     </div>
                                 </td>
                                 <td>
@@ -698,6 +704,17 @@ require_once __DIR__ . '/header.php';
                     <label class="form-label">Jumlah Soal per Siswa (Opsional)</label>
                     <input type="number" name="question_count" class="form-control" value="<?= htmlspecialchars($editExam['question_count'] ?? '') ?>" min="0" placeholder="0 = semua soal di bank">
                     <small style="color: var(--text-muted); font-size: 11.5px;">Isi lebih kecil dari total soal bank untuk mengacak N soal per siswa (mis. 40 dari 100). Kosongkan/0 = pakai semua soal.</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Pembukaan Bertahap / Staggered Start (Menit, Opsional)</label>
+                    <input type="number" name="stagger_minutes" class="form-control" value="<?= (int)($editExam['stagger_minutes'] ?? 0) ?>" min="0" max="120" placeholder="0 = semua siswa mulai bersamaan">
+                    <small style="color: var(--text-muted); font-size: 11.5px;">
+                        Anti lonjakan login saat ujian. Contoh: isi <b>10</b> → setiap siswa mendapat giliran mulai
+                        (acak deterministik dari NIS, konsisten walau di-retry) yang tersebar dalam 10 menit setelah
+                        "Waktu Mulai". Selama gilirannya belum tiba, siswa melihat hitung mundur di dashboard dan
+                        start-nya ditolak halus. Kosongkan/0 = semua siswa boleh mulai bersamaan.
+                    </small>
                 </div>
 
                 <div class="form-row">

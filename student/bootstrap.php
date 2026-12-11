@@ -17,6 +17,8 @@ require_once __DIR__ . '/../core/Helper.php';
 
 // ── AUTO MIGRATION: white-label — warna brand per sekolah ──
 Helper::ensureTenantThemeColumn();
+// ── AUTO MIGRATION: pembukaan bertahap (staggered start) ujian ──
+Helper::ensureExamStaggerColumn();
 
 // Start session if not already started
 if (session_status() === PHP_SESSION_NONE) {

@@ -72,6 +72,25 @@ if ($existing) {
     Helper::redirect('exam.php?session_id=' . $existing['id']);
 }
 
+// ── PEMBUKAAN BERTAHAP (staggered start) ──
+// Jika ujian memakai stagger, tiap siswa punya giliran mulai sendiri:
+// offset deterministik dari hash NIS (siswa selalu dapat giliran yang sama
+// walau retry), sehingga lonjakan login/start tersebar dalam N menit.
+$staggerMin = (int)($exam['stagger_minutes'] ?? 0);
+if ($staggerMin > 0) {
+    $nisKey = (string)($student['nis'] ?: 'sid' . (int)$student['id']);
+    $delaySec = crc32('cbt-stagger-' . $examId . '-' . $nisKey) % ($staggerMin * 60);
+    $personalStartTs = strtotime($exam['start_time']) + $delaySec;
+    if ($nowTs < $personalStartTs) {
+        $waitSec = $personalStartTs - $nowTs;
+        $waitMin = max(1, (int)ceil($waitSec / 60));
+        Helper::setFlash('info',
+            "Ujian '{$exam['title']}' memakai pembukaan bertahap. Giliran Anda mulai dalam sekitar {$waitMin} menit "
+            . "(pukul " . date('H:i', $personalStartTs) . '). Tetap siapkan token dari pengawas — nanti tinggal mulai.');
+        Helper::redirect('dashboard.php');
+    }
+}
+
 // Get questions from bank
 $questions = Database::fetchAll(
     "SELECT id, question_type FROM questions WHERE bank_id = ? AND tenant_id = ?",

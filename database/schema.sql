@@ -149,6 +149,7 @@ CREATE TABLE IF NOT EXISTS `exams` (
     `randomize_questions` TINYINT(1) NOT NULL DEFAULT 1,
     `randomize_options` TINYINT(1) NOT NULL DEFAULT 0,
     `question_count` INT NULL DEFAULT NULL COMMENT '0/NULL = semua soal; >0 = ambil N soal acak dari bank',
+    `stagger_minutes` INT NOT NULL DEFAULT 0 COMMENT 'Pembukaan bertahap: 0 = semua siswa bisa mulai bersamaan; >0 = mulai tersebar N menit setelah start_time (hash NIS per siswa)',
     `show_score_immediately` TINYINT(1) NOT NULL DEFAULT 1,
     `max_violations` INT NOT NULL DEFAULT 3,
     `is_active` TINYINT(1) NOT NULL DEFAULT 1,

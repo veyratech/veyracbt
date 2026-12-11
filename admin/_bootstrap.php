@@ -52,6 +52,8 @@ Helper::ensureVideoColumns();
 
 // ── AUTO MIGRATION: white-label — warna brand per sekolah ──
 Helper::ensureTenantThemeColumn();
+// ── AUTO MIGRATION: pembukaan bertahap (staggered start) ujian ──
+Helper::ensureExamStaggerColumn();
 
 // Generate token + mirror cookie SEKARANG (sebelum HTML di-output), agar
 // Set-Cookie belum terlambat. Ini membuat "form terakhir" selalu recoverable

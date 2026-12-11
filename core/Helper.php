@@ -975,6 +975,39 @@ class Helper {
     }
 
     /**
+     * Migrasi idempoten fitur "Pembukaan Bertahap" (staggered start):
+     * exams.stagger_minutes INT NOT NULL DEFAULT 0.
+     * 0 = semua siswa boleh mulai bersamaan; >0 = izin mulai tersebar
+     * N menit setelah start_time (offset deterministik per NIS).
+     * Dipanggil dari student/bootstrap.php & admin/_bootstrap.php.
+     */
+    public static function ensureExamStaggerColumn(): void {
+        static $done = false;
+        if ($done) return;
+        $done = true;
+        if (!class_exists('Database')) {
+            require_once __DIR__ . '/Database.php';
+        }
+        // STEADY-STATE SKIP: marker < 24 jam → tidak sentuh DB
+        if (self::migrationMarkerFresh('exam-stagger')) return;
+        try {
+            $exists = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'exams'
+                   AND column_name = 'stagger_minutes'",
+                []
+            ) > 0;
+            if (!$exists) {
+                Database::query("ALTER TABLE exams ADD COLUMN stagger_minutes INT NOT NULL DEFAULT 0");
+            }
+            self::stampMigrationMarker('exam-stagger');
+        } catch (Throwable $e) {
+            error_log('[exam-stagger-migration] ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Marker file migrasi (steady-state skip).
      * Jika storage/.migrations/<name>.done ada dan umurnya < 24 jam,
      * pemeriksaan/ALTER database untuk migrasi itu dilewati total —

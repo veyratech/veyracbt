@@ -69,30 +69,21 @@ $shortName = mb_substr($schoolName, 0, 12);
 $platform = @include __DIR__ . '/../config/platform.php';
 $appDesc  = ($platform && isset($platform['app_tagline'])) ? $platform['app_tagline'] : "Portal Ujian Siswa {$shortName}";
 
-$icons = [
-    [
-        'src'   => $base . '/pwa/icon-192.png',
-        'sizes' => '192x192',
-        'type'  => 'image/png',
-        'purpose' => 'any maskable',
-    ],
-    [
-        'src'   => $base . '/pwa/icon-512.png',
-        'sizes' => '512x512',
-        'type'  => 'image/png',
-        'purpose' => 'any maskable',
-    ],
-];
-// Ikon sekolah (jika ter-upload) — logo.php = proxy publik tanpa auth.
-// Param ?t=<id> meng-scope cache browser (max-age 1 jam) PER TENANT.
-if ($logoUrl !== '' && $tenantId > 0) {
-    array_unshift($icons, [
-        'src' => $base . '/logo.php?t=' . $tenantId,
-        'sizes' => 'any',
-        'type' => 'image/png',
-        'purpose' => 'any',
-    ]);
+$icons = [];
+// Ikon maskable per sekolah (GD: background warna brand + logo sekolah).
+// &s=<ukuran> + ?t=<tenant> meng-scope cache per sekolah per ukuran.
+if ($tenantId > 0) {
+    $iconBase = $base . '/pwa/icon.php?t=' . $tenantId;
+    $icons[] = ['src' => $iconBase . '&s=192', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'];
+    $icons[] = ['src' => $iconBase . '&s=512', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'];
 }
+// Logo sekolah mentah (jika ter-upload) — varian any-size
+if ($logoUrl !== '' && $tenantId > 0) {
+    $icons[] = ['src' => $base . '/logo.php?t=' . $tenantId, 'sizes' => 'any', 'type' => 'image/png', 'purpose' => 'any'];
+}
+// Fallback ikon platform statis (jika GD tak tersedia di host / tenant belum teresolusi)
+$icons[] = ['src' => $base . '/pwa/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'];
+$icons[] = ['src' => $base . '/pwa/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'];
 
 echo json_encode([
     'id'               => $base . '/student/dashboard.php',
