@@ -50,8 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 .field-group { margin-bottom:14px; }
 .field-label { font-size:12px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:block; }
 .field-input { width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:14px;background:var(--bg);outline:none;font-family:inherit;transition:border-color .15s; }
-.field-input:focus { border-color:#0284c7;background:#fff; }
-.btn-save { width:100%;padding:12px;background:#0284c7;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;margin-top:4px; }
+.field-input:focus { border-color:var(--primary-mid, #0284C7);background:#fff; }
+.btn-save { width:100%;padding:12px;background:var(--primary-mid, #0284C7);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;margin-top:4px; }
 .btn-save:hover { background:#0369a1; }
 .alert-box { padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:16px; }
 .alert-success { background:#f0fdf4;border:1px solid #bbf7d0;color:#166534; }

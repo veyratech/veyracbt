@@ -62,7 +62,7 @@ $percentage = $totalQuestions > 0 ? round(($correctCount / $totalQuestions) * 10
 .res-opt.wrong { background:#fef2f2;border:1px solid #fecaca;color:#dc2626; }
 .res-opt.skipped { background:var(--bg);border:1px solid var(--border);color:var(--muted); }
 .res-opt-letter { font-weight:800;width:20px;flex-shrink:0; }
-.btn-back { display:inline-block;padding:11px 24px;background:#0284c7;color:#fff;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none; }
+.btn-back { display:inline-block;padding:11px 24px;background:var(--primary-mid, #0284C7);color:#fff;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none; }
 @media(max-width:640px){ .res-details{grid-template-columns:1fr;} }
 </style>
 

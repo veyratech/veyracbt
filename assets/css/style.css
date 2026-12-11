@@ -31,7 +31,7 @@
     --warning-bg:     #fffbeb;
     --danger:         #dc2626;
     --danger-bg:      #fef2f2;
-    --info:           #2563eb;
+    --info:           var(--primary, #2563EB);
     --info-bg:        #eff6ff;
 
     --border-light:   #e5e7eb;
@@ -1365,7 +1365,7 @@ html[data-theme="dark"] .badge-green  { background: rgba(21,128,61,0.15); color:
 }
 
 .avatar-mini:first-child { margin-left: 0; }
-.avatar-mini.av-1 { background: #6366f1; }
+.avatar-mini.av-1 { background: var(--primary-mid, #6366F1); }
 .avatar-mini.av-2 { background: #ec4899; }
 .avatar-mini.av-3 { background: #14b8a6; }
 .avatar-mini.av-more { background: var(--accent-muted); font-size: 8px; }
@@ -1425,11 +1425,11 @@ html[data-theme="dark"] .stat-card { background: #1e293b; border-color: #334155;
 }
 
 .stat-icon.icon-blue    { background: var(--info-bg);    color: var(--info); }
-.stat-icon.icon-indigo  { background: #ede9fe;          color: #6366f1; }
+.stat-icon.icon-indigo  { background: #ede9fe;          color: var(--primary-mid, #6366F1); }
 .stat-icon.icon-emerald { background: var(--success-bg); color: var(--success); }
 .stat-icon.icon-amber   { background: var(--warning-bg); color: var(--warning); }
 
-html[data-theme="dark"] .stat-icon.icon-indigo { background: rgba(99,102,241,0.15); color: #a5b4fc; }
+html[data-theme="dark"] .stat-icon.icon-indigo { background: rgba(99,102,241,0.15); color: var(--primary-mid, #A5B4FC); }
 
 .stat-info { flex: 1; }
 .stat-value {
@@ -1537,13 +1537,13 @@ html[data-theme="dark"] .dash-hero-card {
     text-transform: uppercase;
     letter-spacing: 0.5px;
     background: rgba(99, 102, 241, 0.12);
-    color: #6366f1;
+    color: var(--primary-mid, #6366F1);
     border: 1px solid rgba(99, 102, 241, 0.25);
 }
 
 html[data-theme="dark"] .dash-role-badge {
     background: rgba(99, 102, 241, 0.2);
-    color: #a5b4fc;
+    color: var(--primary-mid, #A5B4FC);
 }
 
 .dash-hero-sub {
@@ -1584,7 +1584,7 @@ html[data-theme="dark"] .dash-hero-quota {
 
 .quota-fill-mini {
     height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #6366f1);
+    background: linear-gradient(90deg, #3b82f6, var(--primary-mid, #6366F1));
     border-radius: var(--radius-full);
 }
 
@@ -1816,7 +1816,7 @@ html[data-theme="dark"] .dash-search-input {
     gap: 5px;
     background: rgba(99, 102, 241, 0.08);
     border: 1px solid rgba(99, 102, 241, 0.25);
-    color: #4f46e5;
+    color: var(--primary, #4F46E5);
     padding: 2px 8px;
     border-radius: var(--radius);
     font-family: monospace;
@@ -1828,12 +1828,12 @@ html[data-theme="dark"] .dash-search-input {
 
 html[data-theme="dark"] .copy-token-badge {
     background: rgba(99, 102, 241, 0.18);
-    color: #a5b4fc;
+    color: var(--primary-mid, #A5B4FC);
     border-color: rgba(99, 102, 241, 0.35);
 }
 
 .copy-token-badge:hover {
-    background: #4f46e5;
+    background: var(--primary, #4F46E5);
     color: #ffffff;
 }
 
@@ -1917,7 +1917,7 @@ html[data-theme="dark"] .perf-bar-track {
 .perf-bar-fill {
     height: 100%;
     border-radius: var(--radius-full);
-    background: linear-gradient(90deg, #3b82f6, #6366f1);
+    background: linear-gradient(90deg, #3b82f6, var(--primary-mid, #6366F1));
     transition: width 0.6s ease;
 }
 
@@ -2152,7 +2152,7 @@ html[data-theme="dark"] .system-health-bar {
 
 .badge-pkg-pro {
     background: #eff6ff;
-    color: #2563eb;
+    color: var(--primary, #2563EB);
     border: 1px solid #bfdbfe;
 }
 
@@ -3134,7 +3134,7 @@ body.superadmin-page {
 .super-chart-bar {
     width: 100%;
     max-width: 38px;
-    background: linear-gradient(180deg, #434de0 0%, #6366f1 100%);
+    background: linear-gradient(180deg, #434de0 0%, var(--primary-mid, #6366F1) 100%);
     border-radius: 8px 8px 2px 2px;
     transition: height 0.4s ease;
     min-height: 8px;
@@ -3753,13 +3753,13 @@ body.admin-fan-page {
     border: 1px solid #d1fae5;
 }
 .fan-kpi-purple .fan-kpi-icon-pill {
-    background: #eef2ff;
-    color: #4f46e5;
-    border: 1px solid #e0e7ff;
+    background: var(--primary-soft, #EEF2FF);
+    color: var(--primary, #4F46E5);
+    border: 1px solid var(--primary-soft, #E0E7FF);
 }
 .fan-kpi-pink .fan-kpi-icon-pill {
     background: #f0f9ff;
-    color: #0284c7;
+    color: var(--primary-mid, #0284C7);
     border: 1px solid #e0f2fe;
 }
 .fan-kpi-orange .fan-kpi-icon-pill {
@@ -3869,7 +3869,7 @@ body.admin-fan-page {
 
 .fan-bar-blue {
     width: 14px;
-    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    background: linear-gradient(180deg, var(--primary, #38BDF8) 0%, var(--primary-mid, #0284C7) 100%);
     border-radius: 6px 6px 2px 2px;
     transition: height 0.3s ease, opacity 0.2s ease;
 }
@@ -4159,7 +4159,7 @@ body.boardto-body .badge-success {
 body.admin-fan-page .badge-primary,
 body.boardto-body .badge-primary {
     background: #eff6ff;
-    color: #2563eb;
+    color: var(--primary, #2563EB);
     border: 1px solid #bfdbfe;
 }
 body.admin-fan-page .badge-warning,

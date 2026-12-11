@@ -4,10 +4,10 @@
    ========================================================================== */
 
 :root {
-    --std-primary: #0b63e5;
+    --std-primary: var(--primary, #0B63E5);
     --std-primary-dark: #084fc2;
     --std-primary-light: #eaf2fd;
-    --std-sidebar-gradient: linear-gradient(180deg, #0b63e5 0%, #0a4ec0 45%, #073b94 100%);
+    --std-sidebar-gradient: linear-gradient(180deg, var(--primary, #0B63E5) 0%, #0a4ec0 45%, #073b94 100%);
     --std-bg: #f3f6fb;
     --std-card: #ffffff;
     --std-text: #0f172a;
@@ -54,7 +54,7 @@ body.student-portal-body {
 .student-sidebar {
     width: 260px;
     min-width: 260px;
-    background: linear-gradient(180deg, #0b63e5 0%, #0a4ec0 30%, #073b94 60%, #052d75 100%);
+    background: linear-gradient(180deg, var(--primary, #0B63E5) 0%, #0a4ec0 30%, #073b94 60%, #052d75 100%);
     color: #ffffff;
     display: flex;
     flex-direction: column;
@@ -300,7 +300,7 @@ body.student-portal-body {
 }
 .student-nav-item:hover::before { opacity: 1; }
 .student-nav-item.active {
-    background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+    background: linear-gradient(135deg, #ffffff 0%, var(--primary-soft, #EEF2FF) 100%);
     color: var(--std-primary);
     font-weight: 800;
     box-shadow: 0 6px 24px rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0,0,0,0.12);
@@ -308,7 +308,7 @@ body.student-portal-body {
     transform: scale(1.02);
 }
 html[data-theme="dark"] .student-nav-item.active {
-    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    background: linear-gradient(135deg, #3b82f6 0%, var(--primary, #2563EB) 100%);
     color: #ffffff;
     box-shadow: 0 6px 24px rgba(59, 130, 246, 0.45), 0 0 0 1px rgba(59,130,246,0.3);
 }
@@ -486,7 +486,7 @@ html[data-theme="dark"] .student-nav-item.active .student-nav-count-badge {
 }
 
 .btn-pill-idcard {
-    background: linear-gradient(135deg, #0b63e5 0%, #0284c7 100%);
+    background: linear-gradient(135deg, var(--primary, #0B63E5) 0%, var(--primary-mid, #0284C7) 100%);
     color: #ffffff;
     border: none;
     padding: 7px 14px;
@@ -603,7 +603,7 @@ html[data-theme="dark"] .user-dropdown-item:hover {
 
 /* ── HERO BANNER ── */
 .student-hero-banner {
-    background: linear-gradient(135deg, #0b63e5 0%, #0284c7 100%);
+    background: linear-gradient(135deg, var(--primary, #0B63E5) 0%, var(--primary-mid, #0284C7) 100%);
     border-radius: var(--std-radius-lg);
     padding: 26px 28px;
     color: #ffffff;

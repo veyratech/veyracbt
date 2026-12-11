@@ -68,8 +68,8 @@
         var btnMain = document.createElement('button');
         btnMain.type = 'button';
         btnMain.textContent = pwaIsIOS ? 'Lihat Cara Install' : 'Install Aplikasi';
-        btnMain.style.cssText = 'padding:8px 16px;border:none;border-radius:10px;background:#4F46E5;color:#fff;' +
-            'font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,.25);';
+        btnMain.style.cssText = 'padding:8px 16px;border:none;border-radius:10px;background:var(--primary, #4F46E5);color:#fff;' +
+            'font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px var(--primary-glow, rgba(79,70,229,.25));';
 
         var btnX = document.createElement('button');
         btnX.type = 'button';
@@ -79,8 +79,8 @@
 
         var guide = document.createElement('div');
         guide.style.cssText = 'display:none;width:100%;font-size:11.5px;color:#374151;line-height:1.7;padding:8px 10px;' +
-            'background:#F5F7FF;border:1px solid #C7D2FE;border-radius:10px;';
-        guide.innerHTML = '<b style="color:#4F46E5;">Install di iPhone / iPad:</b><br>' +
+            'background:#F5F7FF;border:1px solid var(--primary-soft2, #C7D2FE);border-radius:10px;';
+        guide.innerHTML = '<b style="color:var(--primary, #4F46E5);">Install di iPhone / iPad:</b><br>' +
             '1. Buka situs ini di <b>Safari</b><br>' +
             '2. Ketuk tombol <b>Share</b> (kotak dengan panah ke atas) di bagian bawah<br>' +
             '3. Gulir ke bawah, pilih <b>"Tambah ke Home Screen"</b><br>' +
@@ -100,7 +100,7 @@
                 }).catch(function () {});
             } else {
                 guide.style.display = 'block';
-                guide.innerHTML = '<b style="color:#4F46E5;">Kalau tombol install tidak muncul:</b><br>' +
+                guide.innerHTML = '<b style="color:var(--primary, #4F46E5);">Kalau tombol install tidak muncul:</b><br>' +
                     'Aplikasi mungkin sudah terpasang — cari ikon CBT di home screen, ' +
                     'atau gunakan menu browser: <b>\u22EE \u2192 "Install CBT Online" / "Pasang aplikasi"</b>.';
             }

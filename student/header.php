@@ -36,6 +36,12 @@ $brand      = Helper::normalizeBrandColor((string)($school['theme_color'] ?? '')
 $brandMid   = Helper::shadeHex($brand, 0.65);
 $brandDeep  = Helper::shadeHex($brand, 0.48);
 $brandLight = Helper::tintHex($brand, 0.88);
+$brandSoft  = Helper::tintHex($brand, 0.94);   // bg aksen sangat terang
+$brandSoft2 = Helper::tintHex($brand, 0.84);   // bg aksen terang (border/kartu)
+$brandInk   = Helper::shadeHex($brand, 0.75);  // teks aksen (kontras di putih)
+$brandBright = Helper::tintHex($brand, 0.45);  // aksen di dark mode
+$brandGlow  = Helper::hexToRgba($brand, 0.25); // shadow/glow
+$brandGlow2 = Helper::hexToRgba($brand, 0.4);  // shadow/glow kuat
 
 // Active exam count
 $activeExamsCount = (int)Database::fetchColumn(
@@ -71,8 +77,8 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css?v=<?= filemtime(__DIR__.'/../assets/css/style.css') ?>">
     <style>
-        :root{--primary:<?= $brand ?>;--primary-mid:<?= $brandMid ?>;--primary-deep:<?= $brandDeep ?>;--primary-light:<?= $brandLight ?>;--bg:#f0f4f8;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;}
-        html[data-theme="dark"]{--bg:#0b1120;--card:#131d33;--text:#f1f5f9;--muted:#94a3b8;--border:#1e293b;}
+        :root{--primary:<?= $brand ?>;--primary-mid:<?= $brandMid ?>;--primary-deep:<?= $brandDeep ?>;--primary-light:<?= $brandLight ?>;--primary-soft:<?= $brandSoft ?>;--primary-soft2:<?= $brandSoft2 ?>;--primary-ink:<?= $brandInk ?>;--primary-bright:<?= $brandBright ?>;--primary-glow:<?= $brandGlow ?>;--primary-glow2:<?= $brandGlow2 ?>;--bg:#f0f4f8;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;}
+        html[data-theme="dark"]{--bg:#0b1120;--card:#131d33;--text:#f1f5f9;--muted:#94a3b8;--border:#1e293b;--primary-soft:<?= $brand ?>1F;--primary-soft2:<?= $brand ?>2E;}
         *{box-sizing:border-box;margin:0;padding:0;}
         body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;}
         
@@ -270,7 +276,7 @@ $sStudent = htmlspecialchars($student['name'] ?? 'Siswa');
                 <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
             </button>
             <a href="profile.php" class="icon-btn" title="Profil" style="text-decoration:none;">
-                <div style="width:24px;height:24px;border-radius:50%;background:#e0e7ff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#0284c7;overflow:hidden;">
+                <div style="width:24px;height:24px;border-radius:50%;background:var(--primary-soft, #E0E7FF);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--primary-mid, #0284C7);overflow:hidden;">
                     <?php
                     $pp = !empty($student['photo']) ? '../' . ltrim($student['photo'], '/') : null;
                     if ($pp): ?><img src="<?= Helper::cacheBust(htmlspecialchars($pp)) ?>" alt="" style="width:100%;height:100%;object-fit:cover;"><?php else: echo mb_substr($student['name'] ?? '-', 0, 1); endif; ?>

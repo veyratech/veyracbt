@@ -78,7 +78,7 @@ $cardDataJson = json_encode([
 .pc-i::before{content:'';position:absolute;inset:0;border-radius:24px;padding:1px;background:linear-gradient(160deg,rgba(255,255,255,.15) 0%,transparent 50%,rgba(14,165,233,.1) 100%);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;}
 .pc-hdr{display:flex;align-items:center;justify-content:space-between;padding:22px 28px 18px;border-bottom:1px solid rgba(255,255,255,.07);position:relative;z-index:2;}
 .pc-ttl{font-size:14px;font-weight:800;color:#f1f5f9;letter-spacing:.5px;text-transform:uppercase;display:flex;align-items:center;gap:10px;}
-.pc-dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#3b82f6);box-shadow:0 0 8px rgba(14,165,233,.6);}
+.pc-dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--primary-mid, #0EA5E9),#3b82f6);box-shadow:0 0 8px rgba(14,165,233,.6);}
 .pc-clse{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#94a3b8;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
 .pc-clse:hover{background:rgba(255,255,255,.1);color:#fff;}
 .pc-row{display:flex;gap:28px;padding:28px;flex-wrap:wrap;justify-content:center;position:relative;z-index:2;}
@@ -86,7 +86,7 @@ $cardDataJson = json_encode([
 .pc-cd{width:340px;height:220px;border-radius:16px;overflow:hidden;position:relative;background:#0d1f3c;border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 32px rgba(0,0,0,.4);display:flex;flex-direction:column;justify-content:space-between;transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s;}
 .pc-cd:hover{transform:translateY(-4px) scale(1.01);box-shadow:0 16px 48px rgba(0,0,0,.5);}
 .pc-cd::before{content:'';position:absolute;inset:0;border-radius:16px;z-index:1;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.03) 0%,transparent 40%,rgba(14,165,233,.04) 60%,transparent 100%);}
-.pc-wave{height:82px;background:linear-gradient(135deg,<?= $primaryColor ?> 0%,#0ea5e9 50%,<?= $secondaryColor ?> 100%);position:relative;overflow:hidden;}
+.pc-wave{height:82px;background:linear-gradient(135deg,<?= $primaryColor ?> 0%,var(--primary-mid, #0EA5E9) 50%,<?= $secondaryColor ?> 100%);position:relative;overflow:hidden;}
 .pc-wave::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.2) 0%,transparent 60%),radial-gradient(ellipse at 80% 100%,rgba(255,255,255,.08) 0%,transparent 40%);}
 .pc-wave::after{content:'';position:absolute;bottom:0;left:0;right:0;height:30px;background:linear-gradient(to top,#0d1f3c,transparent);opacity:.6;}
 .pc-wpatt{position:absolute;inset:0;opacity:.08;background-image:repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(255,255,255,.5) 3px,rgba(255,255,255,.5) 4px),repeating-linear-gradient(-45deg,transparent,transparent 3px,rgba(255,255,255,.5) 3px,rgba(255,255,255,.5) 4px);}
@@ -96,7 +96,7 @@ $cardDataJson = json_encode([
 .pc-pinit{font-size:20px;font-weight:900;color:rgba(255,255,255,.5);}
 .pc-fbody{margin-top:34px;padding:0 14px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-between;position:relative;z-index:2;}
 .pc-name{font-size:11px;font-weight:800;color:#f1f5f9;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.pc-role-tag{display:inline-block;background:rgba(14,165,233,.15);border:1px solid rgba(14,165,233,.3);border-radius:999px;padding:2px 10px;font-size:6.5px;font-weight:800;color:#38bdf8;text-transform:uppercase;letter-spacing:1.2px;margin-top:4px;}
+.pc-role-tag{display:inline-block;background:var(--primary-glow, rgba(14,165,233,.15));border:1px solid rgba(14,165,233,.3);border-radius:999px;padding:2px 10px;font-size:6.5px;font-weight:800;color:var(--primary, #38BDF8);text-transform:uppercase;letter-spacing:1.2px;margin-top:4px;}
 .pc-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:5px 7px;margin:4px auto 0;width:100%;}
 .pc-cell{display:flex;flex-direction:column;align-items:center;text-align:center;}
 .pc-lbl2{font-size:5.5px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;}
@@ -112,15 +112,15 @@ $cardDataJson = json_encode([
 .pc-bttl{font-size:8px;font-weight:800;color:#f1f5f9;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08);}
 .pc-rules{list-style:none;padding:0;margin:0 0 8px 0;}
 .pc-rules li{font-size:6.5px;color:#94a3b8;line-height:1.5;padding-left:8px;position:relative;margin-bottom:3px;}
-.pc-rules li::before{content:'›';position:absolute;left:0;color:#0ea5e9;font-weight:700;}
+.pc-rules li::before{content:'›';position:absolute;left:0;color:var(--primary-mid, #0EA5E9);font-weight:700;}
 .pc-sig{text-align:center;margin-top:auto;padding-top:8px;border-top:1px dashed rgba(255,255,255,.08);}
 .pc-sigt{font-size:6px;color:#64748b;margin-bottom:6px;}
 .pc-signame{font-size:8px;font-weight:800;color:#f1f5f9;text-decoration:underline;text-underline-offset:3px;}
 .pc-footer{display:flex;gap:10px;padding:18px 28px 22px;border-top:1px solid rgba(255,255,255,.07);justify-content:flex-end;position:relative;z-index:2;}
 .pc-btn{padding:10px 22px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:inherit;display:inline-flex;align-items:center;gap:7px;transition:all .2s cubic-bezier(.34,1.56,.64,1);}
 .pc-btn:hover{transform:translateY(-2px);}
-.pc-print{background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;box-shadow:0 4px 16px rgba(2,132,199,.35);}
-.pc-print:hover{box-shadow:0 8px 24px rgba(2,132,199,.5);background:linear-gradient(135deg,#0369a1,#0284c7);}
+.pc-print{background:linear-gradient(135deg,var(--primary-mid, #0284C7),var(--primary-mid, #0EA5E9));color:#fff;box-shadow:0 4px 16px rgba(2,132,199,.35);}
+.pc-print:hover{box-shadow:0 8px 24px rgba(2,132,199,.5);background:linear-gradient(135deg,#0369a1,var(--primary-mid, #0284C7));}
 .pc-close{background:rgba(255,255,255,.06);color:#94a3b8;border:1px solid rgba(255,255,255,.1);}
 .pc-close:hover{background:rgba(255,255,255,.1);color:#e2e8f0;}
 @media(max-width:768px){.pc-row{flex-direction:column;align-items:center;}.pc-cd{width:100%;max-width:340px;}}
@@ -206,10 +206,10 @@ $cardDataJson = json_encode([
   border-radius:11px;color:#9CA3AF;font-size:10px;font-weight:800;letter-spacing:.2px;text-decoration:none;
   transition:background .15s,color .15s;border:none;background:transparent;cursor:pointer;font-family:inherit;}
 .bnav-item svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-.bnav-item.active{color:#4F46E5;background:#EEF2FF;}
+.bnav-item.active{color:var(--primary, #4F46E5);background:var(--primary-soft, #EEF2FF);}
 html[data-theme="dark"] .bnav{background:#141A2B;border-color:#263050;box-shadow:none;}
 html[data-theme="dark"] .bnav-item{color:#8A93A8;}
-html[data-theme="dark"] .bnav-item.active{color:#A5B4FC;background:rgba(99,102,241,.14);}
+html[data-theme="dark"] .bnav-item.active{color:var(--primary-mid, #A5B4FC);background:rgba(99,102,241,.14);}
 @media(max-width:900px){ .bnav{display:flex;} body{padding-bottom:74px;} #pwaInstallCard{bottom:84px !important;} }
 @media(display-mode:standalone){ .bnav{display:flex;} body{padding-bottom:74px;} #pwaInstallCard{bottom:84px !important;} }
 </style>

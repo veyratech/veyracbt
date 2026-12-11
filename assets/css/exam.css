@@ -19,9 +19,9 @@ html[data-theme="dark"] body.exam-mode {
    SHARED TOKENS / VARIABLES
    ================================================================ */
 :root {
-    --exam-primary:    #4f46e5;
-    --exam-primary-lt: #6366f1;
-    --exam-accent:     #0ea5e9;
+    --exam-primary:    var(--primary, #4F46E5);
+    --exam-primary-lt: var(--primary-mid, #6366F1);
+    --exam-accent:     var(--primary-mid, #0EA5E9);
     --exam-success:    #10b981;
     --exam-warning:    #f59e0b;
     --exam-danger:     #ef4444;
@@ -797,13 +797,13 @@ html[data-theme="dark"] .cbt-audio-label {
     padding: 4px 12px;
     border-radius: 20px;
     background: rgba(14, 165, 233, 0.15);
-    color: #0284c7;
+    color: var(--primary-mid, #0284C7);
     border: 1px solid rgba(14, 165, 233, 0.3);
 }
 
 html[data-theme="dark"] .cbt-audio-badge {
     background: rgba(56, 189, 248, 0.15);
-    color: #38bdf8;
+    color: var(--primary, #38BDF8);
     border-color: rgba(56, 189, 248, 0.3);
 }
 
@@ -896,7 +896,7 @@ html[data-theme="dark"] .cbt-audio-badge {
 
     /* ── Gradient Top Header ──────────────────────────── */
     .exam-navbar {
-        background: linear-gradient(135deg, #1e3a8a 0%, #4f46e5 60%, #6366f1 100%);
+        background: linear-gradient(135deg, #1e3a8a 0%, var(--primary, #4F46E5) 60%, var(--primary-mid, #6366F1) 100%);
         border-bottom: none;
         box-shadow: 0 4px 20px rgba(79, 70, 229, 0.35);
         padding: 0 14px;
@@ -1071,7 +1071,7 @@ html[data-theme="dark"] .cbt-audio-badge {
     html[data-theme="dark"] .question-card-header { border-bottom-color: #1f2937; }
 
     .q-number-pill {
-        background: linear-gradient(135deg, #4f46e5, #6366f1);
+        background: linear-gradient(135deg, var(--primary, #4F46E5), var(--primary-mid, #6366F1));
         color: #ffffff;
         font-size: 12.5px;
         padding: 5px 14px;
@@ -1090,11 +1090,11 @@ html[data-theme="dark"] .cbt-audio-badge {
         border-color: rgba(99, 102, 241, 0.3);
     }
     .btn-font-resizer {
-        color: #6366f1;
+        color: var(--primary-mid, #6366F1);
     }
-    html[data-theme="dark"] .btn-font-resizer { color: #a5b4fc; }
+    html[data-theme="dark"] .btn-font-resizer { color: var(--primary-mid, #A5B4FC); }
     .btn-font-resizer.active {
-        background: #4f46e5;
+        background: var(--primary, #4F46E5);
         color: #fff;
     }
 
@@ -1150,18 +1150,18 @@ html[data-theme="dark"] .cbt-audio-badge {
 
     /* Pastel selection highlight — indigo tint */
     .option-item.selected {
-        border-color: #a5b4fc;
+        border-color: var(--primary-mid, #A5B4FC);
         background: linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(129, 140, 248, 0.12) 100%);
         box-shadow: 0 2px 12px rgba(79, 70, 229, 0.12), inset 0 0 0 1px rgba(99, 102, 241, 0.15);
     }
     html[data-theme="dark"] .option-item.selected {
-        border-color: #4f46e5;
+        border-color: var(--primary, #4F46E5);
         background: linear-gradient(135deg, rgba(79, 70, 229, 0.2) 0%, rgba(99, 102, 241, 0.25) 100%);
         box-shadow: 0 2px 16px rgba(79, 70, 229, 0.25);
     }
     .option-item.selected .opt-badge {
-        background: linear-gradient(135deg, #4f46e5, #6366f1);
-        border-color: #4f46e5;
+        background: linear-gradient(135deg, var(--primary, #4F46E5), var(--primary-mid, #6366F1));
+        border-color: var(--primary, #4F46E5);
         color: #ffffff;
         box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4);
     }
@@ -1267,14 +1267,14 @@ html[data-theme="dark"] .cbt-audio-badge {
         color: #94a3b8;
     }
     .q-btn.current {
-        border-color: #4f46e5;
+        border-color: var(--primary, #4F46E5);
         border-width: 2px;
-        color: #4f46e5;
+        color: var(--primary, #4F46E5);
         background: rgba(79, 70, 229, 0.06);
     }
     html[data-theme="dark"] .q-btn.current {
-        border-color: #6366f1;
-        color: #a5b4fc;
+        border-color: var(--primary-mid, #6366F1);
+        color: var(--primary-mid, #A5B4FC);
         background: rgba(99, 102, 241, 0.15);
     }
     .q-btn.answered {

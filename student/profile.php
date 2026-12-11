@@ -129,7 +129,7 @@ $photoUrl = !empty($student['photo']) ? '../' . ltrim($student['photo'], '/') : 
 /* Header Banner */
 .prof-banner {
     height: 110px;
-    background: linear-gradient(135deg, #0b63e5 0%, #0ea5e9 50%, #06b6d4 100%);
+    background: linear-gradient(135deg, var(--primary, #0B63E5) 0%, var(--primary-mid, #0EA5E9) 50%, #06b6d4 100%);
     position: relative;
     overflow: hidden;
 }
@@ -178,7 +178,7 @@ $photoUrl = !empty($student['photo']) ? '../' . ltrim($student['photo'], '/') : 
     width: 96px;
     height: 96px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #e0e7ff, #bfdbfe);
+    background: linear-gradient(135deg, var(--primary-soft, #E0E7FF), #bfdbfe);
     border: 4px solid #fff;
     box-shadow: 0 4px 16px rgba(0,0,0,.15);
     overflow: hidden;
@@ -201,7 +201,7 @@ $photoUrl = !empty($student['photo']) ? '../' . ltrim($student['photo'], '/') : 
 .prof-avatar-ring .avatar-initial {
     font-size: 32px;
     font-weight: 900;
-    color: #0284c7;
+    color: var(--primary-mid, #0284C7);
 }
 .prof-avatar-overlay {
     position: absolute;
@@ -358,7 +358,7 @@ $photoUrl = !empty($student['photo']) ? '../' . ltrim($student['photo'], '/') : 
     color: var(--text);
 }
 .prof-field-input:focus {
-    border-color: #0284c7;
+    border-color: var(--primary-mid, #0284C7);
     box-shadow: 0 0 0 3px rgba(2,132,199,.1);
     background: #fff;
 }
@@ -382,7 +382,7 @@ $photoUrl = !empty($student['photo']) ? '../' . ltrim($student['photo'], '/') : 
 }
 .btn-save {
     padding: 12px 36px;
-    background: linear-gradient(135deg, #0284c7, #0ea5e9);
+    background: linear-gradient(135deg, var(--primary-mid, #0284C7), var(--primary-mid, #0EA5E9));
     color: #fff;
     border: none;
     border-radius: 12px;
@@ -420,7 +420,7 @@ $photoUrl = !empty($student['photo']) ? '../' . ltrim($student['photo'], '/') : 
     color: var(--muted);
 }
 .prof-photo-hint svg { width: 13px; height: 13px; stroke: var(--muted); fill: none; stroke-width: 2; flex-shrink: 0; }
-.prof-photo-hint span { color: #0284c7; font-weight: 700; }
+.prof-photo-hint span { color: var(--primary-mid, #0284C7); font-weight: 700; }
 
 @media (max-width: 600px) {
     .prof-page { padding: 16px 12px 32px; }

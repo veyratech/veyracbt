@@ -32,7 +32,7 @@ $emptyMsg = empty($banks)
 .practice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
 .practice-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: box-shadow .15s, transform .15s; }
 .practice-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,.08); transform: translateY(-2px); }
-.practice-bar   { height: 4px; background: linear-gradient(90deg, #059669, #0ea5e9); }
+.practice-bar   { height: 4px; background: linear-gradient(90deg, #059669, var(--primary-mid, #0EA5E9)); }
 .practice-body  { padding: 18px 16px 14px; }
 .practice-subj  { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #059669; margin-bottom: 4px; }
 .practice-title { font-size: 15px; font-weight: 800; color: var(--text); line-height: 1.3; margin-bottom: 6px; }
