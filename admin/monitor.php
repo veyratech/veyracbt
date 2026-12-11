@@ -96,7 +96,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             'session_id' => $sessionId,
             'event_type' => 'unblock',
             'message'    => "Pengawas membuka kunci status siswa untuk sesi #{$sessionId}",
-            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null
+            'ip_address' => Helper::clientIp()
         ]);
 
         Helper::setFlash('success', 'Status siswa berhasil diaktifkan kembali.');
@@ -126,7 +126,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             'session_id' => $sessionId,
             'event_type' => 'force_finish',
             'message'    => "Pengawas mengumpulkan paksa sesi #{$sessionId}",
-            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null
+            'ip_address' => Helper::clientIp()
         ]);
 
         Helper::setFlash('success', 'Ujian siswa berhasil diselesaikan secara paksa.');
@@ -148,7 +148,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'session_id' => $sessionId,
                 'event_type' => 'reset_session',
                 'message'    => "Pengawas mereset penuh sesi #{$sessionId}; siswa dapat mengerjakan ulang dengan token",
-                'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null
+                'ip_address' => Helper::clientIp()
             ]);
 
             Helper::setFlash('success', 'Sesi ujian siswa direset. Siswa dapat mengerjakan ulang dengan token.');
@@ -170,7 +170,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'session_id' => $sessionId,
                 'event_type' => 'extra_time',
                 'message'    => "Pengawas menambahkan waktu kompensasi {$extraMinutes} menit untuk sesi #{$sessionId}",
-                'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null
+                'ip_address' => Helper::clientIp()
             ]);
 
             Helper::setFlash('success', "Waktu ujian siswa berhasil ditambah {$extraMinutes} menit.");
@@ -196,7 +196,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'session_id' => $targetSessionId,
                 'event_type' => 'broadcast',
                 'message'    => "Pengawas mengirim siaran ({$targetMsg}): \"{$message}\"",
-                'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null
+                'ip_address' => Helper::clientIp()
             ]);
 
             Helper::setFlash('success', 'Pesan pengumuman berhasil dikirim ke layar ujian siswa.');
@@ -243,7 +243,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'session_id' => null,
                 'event_type' => 'bulk_force_finish',
                 'message'    => "Pengawas mengumpulkan paksa massal seluruh sesi berjalan ({$count} siswa)",
-                'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null
+                'ip_address' => Helper::clientIp()
             ]);
             Helper::setFlash('success', "Berhasil mengumpulkan paksa {$count} siswa yang sedang berjalan.");
         } else {
@@ -265,7 +265,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             'session_id' => null,
             'event_type' => 'bulk_unblock',
             'message'    => "Pengawas membuka kunci massal seluruh siswa terblokir",
-            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null
+            'ip_address' => Helper::clientIp()
         ]);
 
         Helper::setFlash('success', 'Seluruh siswa yang terblokir berhasil dibuka kuncinya.');

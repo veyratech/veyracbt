@@ -241,7 +241,7 @@ function handleFinishExam(int $examId): void {
         'session_id' => $sessionId,
         'event_type' => 'api_force_finish',
         'message'    => "Sesi #{$sessionId} dikumpulkan paksa via API oleh user #{$apiUserId} (role: {$apiUserRole})",
-        'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null
+        'ip_address' => Helper::clientIp()
     ]);
 
     apiResponse([

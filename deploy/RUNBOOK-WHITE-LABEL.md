@@ -89,6 +89,15 @@ Tujuan: kecepatan siswa di seluruh Indonesia + proteksi dasar. Konfigurasi:
 4. Aktifkan: **Always Use HTTPS**, **Brotli** (atau Auto Minify), **Arbitrary Mitigation**.
 5. Setelah pindah DNS, hapus record DNS lama di cPanel (biar tunggal sumber) — atau biarkan cPanel
    DNS aktif dan Cloudflare hanya untuk zone tambahan; yang penting **satu** resolver jadi sumber utama.
+6. **Aktifkan IP-asli di aplikasi** — setelah Cloudflare terhubung, tambah baris ini di `.env`
+   server (bukan di repo), lalu clear OPcache:
+   ```
+   CBT_CLOUDFLARE=1
+   ```
+   Efek: rate-limit login & log IP proctoring (`exam_sessions.ip_address`, `activity_logs`)
+   memakai IP siswa asli, bukan IP edge Cloudflare. Tanpa flag ini, semua request terlihat
+   datang dari IP Cloudflare — limit brute-force per-IP jadi tak efektif.
+   (Flag default kosong/off = aman untuk host yang belum pakai Cloudflare.)
 
 > Catatan OPcache server tetap berlaku di sisi Apache — Cloudflare tidak mengganti itu.
 
@@ -105,6 +114,11 @@ Tujuan: kecepatan siswa di seluruh Indonesia + proteksi dasar. Konfigurasi:
   0 4 * * *  php /home/<user>/public_html/cbt/bin/cleanup-video.php
   ```
   (ganti `<user>` dengan username akun cPanel; path live sesuai `deploy.ps1`: `~/public_html/cbt`).
+- **Pantau dari Superadmin → "Storage & Retensi"** (`superadmin/storage.php`):
+  ukuran per folder uploads, jumlah sesi video + chunk, status cron pembersih
+  (sehat / >26 jam / belum pernah jalan), dan ambang peringatan bila
+  `CBT_STORAGE_WARN_MB` diisi di .env. Setiap pembersihan menulis marker
+  `storage/.last-video-cleanup` yang dibaca panel ini.
 
 ---
 

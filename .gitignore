@@ -24,6 +24,10 @@ pwa/cache/
 # Marker migrasi (dibuat otomatis oleh Helper::stampMigrationMarker, TTL 24 jam)
 storage/.migrations/
 
+# Panel storage superadmin: cache scan (30 mnt) + marker pembersihan video
+storage/.cache/
+storage/.last-video-cleanup
+
 # Uploaded files — per-tenant, bukan bagian dari source code
 assets/uploads/logos/*
 assets/uploads/students/*

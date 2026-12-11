@@ -237,7 +237,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             'session_id' => (int)$mainCompleted['id'],
                             'event_type' => 'susulan_skip',
                             'message'    => "Nilai susulan #{$ss['id']} diabaikan: {$stName} sudah menyelesaikan ujian utama (nilai utama tetap berlaku).",
-                            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
+                            'ip_address' => Helper::clientIp(),
                         ]);
                     }
                     continue;
@@ -280,7 +280,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'session_id' => $origSessId,
                         'event_type' => 'susulan_merge',
                         'message'    => "Nilai susulan digabungkan: {$stName} — nilai " . number_format((float)$ss['score'], 1) . " (dari sesi susulan #{$ss['id']})",
-                        'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
+                        'ip_address' => Helper::clientIp(),
                     ]);
                 }
                 $merged++;

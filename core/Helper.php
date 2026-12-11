@@ -923,6 +923,27 @@ class Helper {
         }
     }
 
+    /**
+     * IP klien yang sebenarnya (Cloudflare-aware).
+     * Jika situs sudah berada di belakang Cloudflare (CDN/proxy), semua
+     * request sampai ke origin dari IP Cloudflare — REMOTE_ADDR tak lagi
+     * IP pengguna. Aktifkan CBT_CLOUDFLARE=1 di .env SAAT domain sudah
+     * terhubung Cloudflare, lalu header CF-Connecting-IP dipercaya:
+     *   - rate-limit login (Auth::rateKey) memakai IP asli
+     *   - log IP proctoring (exam_sessions.ip_address, activity_logs) akurat
+     * Tanpa flag, REMOTE_ADDR dipakai seperti biasa (aman di direct host).
+     */
+    public static function clientIp(): string {
+        $flag = getenv('CBT_CLOUDFLARE');
+        if ($flag === '1' || $flag === 'true') {
+            $cf = trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
+            if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP)) {
+                return $cf;
+            }
+        }
+        return (string)($_SERVER['REMOTE_ADDR'] ?? 'cli');
+    }
+
     public static function cacheBust(string $url): string {
         if (empty($url) || str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
             return $url;

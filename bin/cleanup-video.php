@@ -36,6 +36,7 @@ $rows = Database::fetchAll(
 
 $removed = 0;
 $skipped = 0;
+$freedBytes = 0;
 
 foreach ($rows as $row) {
     $sid = (int)$row['id'];
@@ -52,7 +53,13 @@ foreach ($rows as $row) {
         RecursiveIteratorIterator::CHILD_FIRST
     );
     foreach ($it as $f) {
-        $f->isDir() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+        if ($f->isDir()) {
+            @rmdir($f->getPathname());
+        } else {
+            $sz = @filesize($f->getPathname());
+            if ($sz > 0) { $freedBytes += $sz; }
+            @unlink($f->getPathname());
+        }
     }
     @rmdir($dir);
 
@@ -71,3 +78,18 @@ foreach ($rows as $row) {
 }
 
 echo "Cleanup video selesai: {$removed} sesi dihapus, {$skipped} tanpa folder (retensi {$days} hari, cutoff {$before}).\n";
+
+// Marker terakhir-pembersihan (dibaca panel Storage superadmin untuk
+// menunjukkan status cron: "cron sehat / mungkin belum terdaftar")
+$markerDir = dirname(__DIR__) . '/storage';
+if (!is_dir($markerDir)) {
+    @mkdir($markerDir, 0750, true);
+}
+@file_put_contents($markerDir . '/.last-video-cleanup', json_encode([
+    'at'             => date('Y-m-d H:i:s'),
+    'ts'             => time(),
+    'removed'        => $removed,
+    'skipped'        => $skipped,
+    'freed_mb'       => round($freedBytes / 1048576, 2),
+    'retention_days' => $days,
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL);

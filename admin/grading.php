@@ -122,7 +122,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'session_id' => $sessionId,
                 'event_type' => 'grade_essay',
                 'message'    => "Guru menilai " . count($updates) . " jawaban essay. Skor sesi diperbarui menjadi {$newScore}",
-                'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
+                'ip_address' => Helper::clientIp(),
             ]);
         }
 

@@ -137,7 +137,7 @@ $userAgent = mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
 $stmt = Database::getConnection()->prepare(
     "INSERT INTO exam_sessions (tenant_id, exam_id, student_id, start_time, end_time, question_order, total_violations, status, score, ip_address, user_agent, last_activity) VALUES (?, ?, ?, ?, ?, ?, 0, 'in_progress', 0.00, ?, ?, ?)"
 );
-$stmt->execute([$tenantId, $examId, (int)$student['id'], $now, $endTime, json_encode($qIds), $_SERVER['REMOTE_ADDR'] ?? '', $userAgent, $now]);
+$stmt->execute([$tenantId, $examId, (int)$student['id'], $now, $endTime, json_encode($qIds), Helper::clientIp(), $userAgent, $now]);
 $sessionId = (int)Database::lastInsertId();
 
 $insQ = Database::getConnection()->prepare(

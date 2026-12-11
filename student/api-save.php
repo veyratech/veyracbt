@@ -191,7 +191,7 @@ if ($action === 'log_violation') {
             'event_type' => $nowBlocked ? 'violation_blocked' : 'violation',
             'message'    => "Siswa {$me['name']} pelanggaran ke-{$newCount}: {$reason}"
                 . ($nowBlocked ? " — otomatis diblokir (batas {$maxV})" : ''),
-            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
+            'ip_address' => Helper::clientIp(),
         ]);
     }
 

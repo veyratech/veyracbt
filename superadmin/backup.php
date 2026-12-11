@@ -82,7 +82,7 @@ if ($isRestore) {
             'session_id' => null,
             'event_type' => 'database_restore',
             'message'    => "Superadmin (" . ($user['username'] ?? 'admin') . ") memulihkan database dari file backup. Rows: {$rowCount}, Errors: " . count($errors),
-            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
+            'ip_address' => Helper::clientIp(),
             'created_at' => date('Y-m-d H:i:s'),
         ]);
 
@@ -120,7 +120,7 @@ if ($isDownload) {
                 'session_id' => null,
                 'event_type' => 'database_backup',
                 'message'    => 'Superadmin (' . ($user['username'] ?? 'admin') . ') mengunduh backup database (' . $filename . ')',
-                'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
+                'ip_address' => Helper::clientIp(),
                 'created_at' => date('Y-m-d H:i:s'),
             ]);
         }

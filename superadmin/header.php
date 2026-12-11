@@ -1341,6 +1341,20 @@ if (!function_exists('superEventMeta')) {
                     </div>
                 </a>
 
+                <!-- 7b. Storage & Retensi -->
+                <a href="storage.php" class="boardto-nav-item <?= $currentPage === 'storage.php' ? 'active' : '' ?>">
+                    <div class="boardto-nav-item-left">
+                        <span class="boardto-nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                            </svg>
+                        </span>
+                        <span>Storage &amp; Retensi</span>
+                    </div>
+                </a>
+
                 <!-- 8. Template ID Card -->
                 <a href="idcard-templates.php" class="boardto-nav-item <?= $currentPage === 'idcard-templates.php' ? 'active' : '' ?>">
                     <div class="boardto-nav-item-left">

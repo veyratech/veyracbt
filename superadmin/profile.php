@@ -363,7 +363,7 @@ require_once __DIR__ . '/header.php';
                     </div>
                     <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid #f8fafc;">
                         <span style="color: #64748b;">IP Address Saat Ini:</span>
-                        <code style="background: #f1f5f9; padding: 2px 6px; border-radius: 6px;"><?= htmlspecialchars($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1') ?></code>
+                        <code style="background: #f1f5f9; padding: 2px 6px; border-radius: 6px;"><?= htmlspecialchars(Helper::clientIp()) ?></code>
                     </div>
                     <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid #f8fafc;">
                         <span style="color: #64748b;">Sesi Terakhir:</span>

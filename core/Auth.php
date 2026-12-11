@@ -13,7 +13,8 @@ require_once __DIR__ . '/../config/session.php';
 class Auth {
 
     private static function rateKey(string $scope, string $username): string {
-        $ip = $_SERVER['REMOTE_ADDR'] ?? 'cli';
+        // CF-aware: di balik Cloudflare flag CBT_CLOUDFLARE=1 memakai IP asli
+        $ip = Helper::clientIp();
         return $scope . '|' . $ip . '|' . strtolower($username);
     }
 
