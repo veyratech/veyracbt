@@ -82,7 +82,7 @@ CBT_MAIL_NAME="Veyra CBT Online"
 # SSO — SSO_SECRET_KEY harus SAMA dengan yang di server Veyra Educate.
 # Biarkan kosong untuk menonaktifkan SSO. Jangan commit key asli ke repo.
 # (SSO_SERVER_URL / SSO_DOMAIN / SSO_COOKIE_NAME ada default di kode:
-#  https://veyracreative.site, veyracreative.site, veyra_sso)
+#  https://veyraccreative.site, veyraccreative.site, veyra_sso)
 SSO_SECRET_KEY=(isi key dari Veyra Educate)
 SSO_SERVER_URL=
 SSO_DOMAIN=
