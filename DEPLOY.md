@@ -79,8 +79,10 @@ CBT_SMTP_PASS=
 CBT_MAIL_FROM=[EMAIL_REDACTED]
 CBT_MAIL_NAME="Veyra CBT Online"
 
-# SSO — SSO_SECRET_KEY harus SAMA dengan yang di server Veyra Educate.
-# Biarkan kosong untuk menonaktifkan SSO. Jangan commit key asli ke repo.
+# SSO — SSO_SECRET_KEY WAJIB diisi (min 32 karakter, harus SAMA dengan
+# SSO_SECRET_KEY di server Veyra Educate). Jangan commit key asli ke repo.
+# FAIL-CLOSED: selama kosong / key lama default, semua login via portal
+# Veyra & API SSO ditolak (503 / flash error) sampai key diset.
 # (SSO_SERVER_URL / SSO_DOMAIN / SSO_COOKIE_NAME ada default di kode:
 #  https://veyraccreative.site, veyraccreative.site, veyra_sso)
 SSO_SECRET_KEY=(isi key dari Veyra Educate)

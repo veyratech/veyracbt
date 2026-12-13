@@ -24,6 +24,19 @@ require_once __DIR__ . '/bootstrap.php';
 $ssoConfig = file_exists(__DIR__ . '/../config/sso.php') ? (require __DIR__ . '/../config/sso.php') : [];
 $ssoSecret = defined('CBT_SSO_SECRET') ? CBT_SSO_SECRET : ($ssoConfig['sso_secret'] ?? '');
 
+// Fail-closed: API SSO (create_tenant / get_sso_url / token) hanya boleh jalan
+// bila key SSO terkonfigurasi. Selama belum, tolak semua request dengan 503.
+$ssoSecretUsable = ($ssoSecret !== '')
+    && (!defined('CBT_SSO_LEGACY_DEFAULT') || $ssoSecret !== CBT_SSO_LEGACY_DEFAULT)
+    && strlen($ssoSecret) >= 32;
+if (!$ssoSecretUsable) {
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    error_log('[SSO SECURITY] API SSO ditolak: SSO_SECRET_KEY belum dikonfigurasi (fail-closed).');
+    echo json_encode(['success' => false, 'error' => ['message' => 'SSO belum aktif di server CBT: kunci SSO belum dikonfigurasi (fail-closed).']]);
+    exit;
+}
+
 /**
  * Generate cryptographically secure SSO token
  */

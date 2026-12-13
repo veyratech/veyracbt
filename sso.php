@@ -40,9 +40,16 @@ if (empty($token)) {
 // Decode and verify token
 $ssoConfig = file_exists(__DIR__ . '/config/sso.php') ? (require __DIR__ . '/config/sso.php') : [];
 $secret = defined('CBT_SSO_SECRET') ? CBT_SSO_SECRET : ($ssoConfig['sso_secret'] ?? '');
-if ($secret === '') {
-    Helper::setFlash('danger', 'Konfigurasi SSO belum diatur dengan benar.');
+// Fail-closed: tolak verifikasi bila key belum dikonfigurasi (kosong / key
+// default lama / terlalu pendek) — token SSO tak boleh diproses.
+$secretUsable = ($secret !== '')
+    && (!defined('CBT_SSO_LEGACY_DEFAULT') || $secret !== CBT_SSO_LEGACY_DEFAULT)
+    && strlen($secret) >= 32;
+if (!$secretUsable) {
+    error_log('[SSO SECURITY] Verifikasi SSO ditolak: SSO_SECRET_KEY belum dikonfigurasi (fail-closed).');
+    Helper::setFlash('danger', 'SSO belum aktif di server ini (kunci SSO belum dikonfigurasi). Gunakan halaman login biasa.');
     Helper::redirect('index.php');
+    exit;
 }
 $parts = explode('.', $token);
 if (count($parts) !== 2) {

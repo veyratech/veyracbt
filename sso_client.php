@@ -24,6 +24,8 @@ class SsoClient
 {
     private string $secretKey;
 
+    private bool $secretUsable;
+
     private string $cookieName;
 
     private string $ssoServerUrl;
@@ -34,7 +36,9 @@ class SsoClient
 
     public function __construct(array $config)
     {
-        $this->secretKey = $config['secret_key'] ?? $config['sso_secret'] ?? '94e75c829da11a0ebfae57b328a994ef55e4b78912c30da765e9fa451296cd31';
+        $this->secretKey = $config['secret_key'] ?? $config['sso_secret'] ?? '';
+        // Fail-closed: bila flag tidak disuplai (konfigurasi ad-hoc), SSO dianggap nonaktif
+        $this->secretUsable = (bool)($config['secret_usable'] ?? false);
         $this->cookieName = $config['cookie_name'] ?? 'veyra_sso';
         $this->ssoServerUrl = rtrim($config['sso_server_url'] ?? 'https://veyracreative.site', '/');
         $this->currentAppUrl = rtrim($config['current_app_url'] ?? '', '/');
@@ -111,6 +115,13 @@ class SsoClient
      */
     private function decodeToken(string $token): ?array
     {
+        // Fail-closed: tolak verifikasi bila secret SSO belum dikonfigurasi
+        // (kosong / key default lama / terlalu pendek).
+        if (!$this->secretUsable || $this->secretKey === '') {
+            error_log('[SSO SECURITY] Verifikasi token SSO ditolak: SSO_SECRET_KEY tidak dikonfigurasi (fail-closed).');
+            return null;
+        }
+
         $candidateKeys = array_values(array_unique(array_filter([
             $this->secretKey,
         ])));
@@ -380,13 +391,21 @@ function sso(): SsoClient
             }
         }
 
-        $secret = getenv('SSO_SECRET_KEY') ?: ($_ENV['SSO_SECRET_KEY'] ?? ($ssoCfg['sso_secret'] ?? ($ssoCfg['secret_key'] ?? '94e75c829da11a0ebfae57b328a994ef55e4b78912c30da765e9fa451296cd31')));
+        // Key SSO dari .env (config/sso.php sudah me-load .env saat di-require).
+        // Bila key eksplisit tidak ada, sso_secret = '' (fail-closed).
+        $secret = (string)($ssoCfg['sso_secret'] ?? '');
+        // Usable hanya bila: non-kosong, bukan key default lama (dianggap bocor),
+        // dan panjang minimal 32 karakter.
+        $secretUsable = ($secret !== '')
+            && (!defined('CBT_SSO_LEGACY_DEFAULT') || $secret !== CBT_SSO_LEGACY_DEFAULT)
+            && strlen($secret) >= 32;
         $cookieName = getenv('SSO_COOKIE_NAME') ?: ($_ENV['SSO_COOKIE_NAME'] ?? ($ssoCfg['cookie_name'] ?? 'veyra_sso'));
         $ssoServer = getenv('SSO_SERVER_URL') ?: ($_ENV['SSO_SERVER_URL'] ?? ($ssoCfg['sso_server_url'] ?? 'https://veyracreative.site'));
         $appUrl = getenv('CURRENT_APP_URL') ?: ($_ENV['CURRENT_APP_URL'] ?? (! empty($ssoCfg['current_app_url']) ? $ssoCfg['current_app_url'] : ($detectedAppUrl ?: 'https://cbt.veyracreative.site')));
 
         $config = [
             'secret_key' => $secret,
+            'secret_usable' => $secretUsable,
             'cookie_name' => $cookieName,
             'sso_server_url' => $ssoServer,
             'current_app_url' => $appUrl,

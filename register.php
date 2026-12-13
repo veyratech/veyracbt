@@ -30,12 +30,23 @@ $flash = Helper::getFlash();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Helper::verifyCsrf();
 
+    // Rate limit per IP (CF-aware): maks 5 pendaftaran per 15 menit —
+    // cegah bot spam pembuatan tenant. Reuse bucket login-rate (session + file).
+    $regKey  = 'register|' . Helper::clientIp();
+    $regLock = Helper::loginRateStatus($regKey);
+    if ($regLock > 0) {
+        $waitMin = max(1, (int)ceil($regLock / 60));
+        $error = "Terlalu banyak pendaftaran dari jaringan Anda. Silakan coba lagi dalam {$waitMin} menit.";
+    }
+
     $name   = trim($_POST['name'] ?? '');
     $pass   = trim($_POST['password'] ?? '');
     $email  = trim($_POST['email'] ?? '');
 
     // Validasi
-    if (empty($name)) {
+    if ($regLock > 0) {
+        // Sudah diblokir rate limit — $error terisi di atas, jangan proses lanjut
+    } elseif (empty($name)) {
         $error = 'Nama sekolah / lembaga wajib diisi.';
     } elseif (strlen($pass) < 6) {
         $error = 'Kata sandi minimal 6 karakter.';
@@ -87,6 +98,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'role'      => 'admin',
             'is_active' => 1,
         ]);
+
+        // Catat 1 hit ke bucket rate limit (5 hit/15 menit per IP)
+        Helper::loginRateFail($regKey);
 
         Helper::setFlash('success',
             "Lembaga '{$name}' berhasil didaftarkan!<br>" .

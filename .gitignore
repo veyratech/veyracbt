@@ -60,6 +60,7 @@ Thumbs.db
 
 # Scratch & debug
 scratch/
+.secure/
 _reqtrace.log
 .test_cj.txt
 .verify_cookies.txt

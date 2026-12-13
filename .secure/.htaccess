@@ -1,0 +1,2 @@
+# Folder alat dev lokal — tidak boleh ter-expose di web (production maupun staging)
+Require all denied
