@@ -32,9 +32,14 @@ storage/.last-video-cleanup
 assets/uploads/logos/*
 assets/uploads/students/*
 assets/uploads/webcam/*
+assets/uploads/webcam-video/
 !assets/uploads/logos/.gitkeep
 !assets/uploads/students/.gitkeep
 !assets/uploads/webcam/.gitkeep
+
+# Runtime: chunk video pengawasan (retensi UU PDP, dibersihkan bin/cleanup-video.php)
+# Runtime: backup DB harian (cron/daily-backup.php)
+storage/backups/
 
 # Composer — JANGAN ignore (shared hosting tidak bisa composer install)
 # vendor/ sudah di-commit agar deploy ke cPanel langsung jalan
