@@ -20,6 +20,19 @@ header('Cache-Control: no-store, no-cache');
 require_once __DIR__ . '/../core/Database.php';
 require_once __DIR__ . '/../core/Auth.php';
 
+// ── Proctoring Config ─────────────────────────────────────────
+$proc = require __DIR__ . '/../config/proctoring.php';
+
+// Helper singkat untuk akses config
+$webcamMaxFrame   = $proc['webcam']['max_frame_size'];
+$webcamMinFrame   = $proc['webcam']['min_frame_size'];
+$webcamMaxTotal   = $proc['webcam']['max_total_size'];
+$videoMaxChunk    = $proc['video']['max_chunk_size'];
+$videoMaxTotal    = $proc['video']['max_total_size'];
+$videoMinInterval = $proc['video']['min_chunk_interval'];
+$videoValidMimes  = $proc['video']['valid_mimes'];
+$rateLimits       = $proc['rate_limits'];
+
 Auth::requireStudent();
 Auth::checkTimeout();
 Auth::refreshActivity();
@@ -28,6 +41,21 @@ $data   = json_decode(file_get_contents('php://input'), true) ?: [];
 $action = (string)($data['action'] ?? 'save_answer');
 $sessionId = (int)($data['session_id'] ?? 0);
 $isPractice = !empty($_SESSION['practice_mode']) && $_SESSION['practice_mode'] === true;
+
+$me = Auth::user();
+
+// ── Rate Limiting per Action (from config) ────────────────────
+$rateLimitKey = "api_{$action}_{$sessionId}_{$me['id']}";
+if (isset($rateLimits[$action])) {
+    $rl = $rateLimits[$action];
+    $lock = Helper::loginRateStatus($rateLimitKey);
+    if ($lock > 0) {
+        http_response_code(429);
+        echo json_encode(['success' => false, 'error' => 'Rate limit exceeded', 'retry_after' => $lock]);
+        exit;
+    }
+    Helper::loginRateFail($rateLimitKey);
+}
 
 // ── CSRF: token dari payload atau header ──
 $csrf     = (string)($data['csrf_token'] ?? $data['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
@@ -166,42 +194,59 @@ if ($action === 'log_violation') {
     }
 
     $reason = mb_substr(trim((string)($data['reason'] ?? '')), 0, 255) ?: 'Pelanggaran terdeteksi';
+    $reason = htmlspecialchars($reason, ENT_QUOTES, 'UTF-8');
     $maxV   = (int)$session['max_violations'];
 
-    Database::query(
-        "UPDATE exam_sessions SET total_violations = total_violations + 1, last_activity = NOW() WHERE id = ? AND status = 'in_progress'",
-        [$sessionId]
-    );
-    $newCount = (int)Database::fetchColumn("SELECT total_violations FROM exam_sessions WHERE id = ?", [$sessionId]);
+    // ── Atomic violation increment with transaction ─────────────
+    $pdo = Database::pdo();
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare("SELECT total_violations, max_violations, status FROM exam_sessions WHERE id = ? AND tenant_id = ? FOR UPDATE");
+        $stmt->execute([$sessionId, $tenantId]);
+        $sess = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    $nowBlocked = false;
-    if ($maxV > 0 && $newCount >= $maxV) {
-        $nowBlocked = Database::update(
-            'exam_sessions',
-            ['status' => 'blocked'],
-            'id = ? AND status = ?',
-            [$sessionId, 'in_progress']
-        ) > 0;
-    }
+        if (!$sess || $sess['status'] !== 'in_progress') {
+            $pdo->rollBack();
+            $blockedResp();
+        }
 
-    if (Database::tableExists('activity_logs')) {
-        Database::insert('activity_logs', [
-            'tenant_id'  => $tenantId,
-            'session_id' => $sessionId,
-            'event_type' => $nowBlocked ? 'violation_blocked' : 'violation',
-            'message'    => "Siswa {$me['name']} pelanggaran ke-{$newCount}: {$reason}"
-                . ($nowBlocked ? " — otomatis diblokir (batas {$maxV})" : ''),
-            'ip_address' => Helper::clientIp(),
+        $newCount = $sess['total_violations'] + 1;
+        $maxV = (int)$sess['max_violations'];
+        $nowBlocked = false;
+
+        if ($maxV > 0 && $newCount >= $maxV) {
+            $nowBlocked = true;
+        }
+
+        $stmt = $pdo->prepare("UPDATE exam_sessions SET total_violations = ?, status = CASE WHEN ? THEN 'blocked' ELSE status END, last_activity = NOW() WHERE id = ?");
+        $stmt->execute([$newCount, $nowBlocked, $sessionId]);
+
+        if (Database::tableExists('activity_logs')) {
+            Database::insert('activity_logs', [
+                'tenant_id'  => $tenantId,
+                'session_id' => $sessionId,
+                'event_type' => $nowBlocked ? 'violation_blocked' : 'violation',
+                'message'    => "Siswa {$me['name']} pelanggaran ke-{$newCount}: {$reason}" . ($nowBlocked ? " — otomatis diblokir (batas {$maxV})" : ''),
+                'ip_address' => Helper::clientIp(),
+            ]);
+        }
+
+        $pdo->commit();
+
+        echo json_encode([
+            'success'        => !$nowBlocked,
+            'blocked'        => $nowBlocked,
+            'violations'     => $newCount,
+            'max_violations' => $maxV,
         ]);
+        exit;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        error_log('[log_violation] Transaction failed: ' . $e->getMessage());
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => 'Server error']);
+        exit;
     }
-
-    echo json_encode([
-        'success'        => !$nowBlocked,
-        'blocked'        => $nowBlocked,
-        'violations'     => $newCount,
-        'max_violations' => $maxV,
-    ]);
-    exit;
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -309,15 +354,20 @@ if ($action === 'save_answer' || $action === 'toggle_doubt') {
 if ($action === 'finish_exam') {
     if ($isPractice) {
         // Hitung skor dan simpan ke practice_sessions
-        $row = Database::fetch(
+        // Better: query tanpa WHERE untuk aggregates yang akurat
+        $stats = Database::fetch(
             "SELECT
                 SUM(CASE WHEN student_answer IS NOT NULL AND is_correct = 1 THEN 1 ELSE 0 END) AS correct,
+                SUM(CASE WHEN student_answer IS NOT NULL AND is_correct = 0 THEN 1 ELSE 0 END) AS wrong,
+                SUM(CASE WHEN student_answer IS NULL THEN 1 ELSE 0 END) AS blank,
                 COUNT(*) AS total
-             FROM exam_answers WHERE session_id = ? AND student_answer IS NOT NULL",
+             FROM exam_answers WHERE session_id = ?",
             [$sessionId]
         );
-        $total   = (int)($row['total'] ?? 0);
-        $correct = (int)($row['correct'] ?? 0);
+        $total   = (int)($stats['total'] ?? 0);
+        $correct = (int)($stats['correct'] ?? 0);
+        $wrong   = (int)($stats['wrong'] ?? 0);
+        $blank   = (int)($stats['blank'] ?? 0);
         $score   = $total > 0 ? round(($correct / $total) * 100, 2) : 0;
 
         // Simpan ke practice_sessions (bukan exam_sessions)
@@ -326,8 +376,8 @@ if ($action === 'finish_exam') {
             Database::update('practice_sessions', [
                 'score'         => $score,
                 'correct_count' => $correct,
-                'wrong_count'   => $total - $correct,
-                'blank_count'   => $total > 0 ? $total - $correct : 0,
+                'wrong_count'   => $wrong,
+                'blank_count'   => $blank,
             ], 'id = ? AND tenant_id = ?', [$psId, $tenantId]);
         }
 
@@ -376,7 +426,10 @@ if ($action === 'upload_webcam') {
         echo json_encode(['success' => false, 'error' => 'Format frame harus JPEG base64']);
         exit;
     }
-    $bin = base64_decode(substr($img, strpos($img, ',') + 1), true);
+    $b64 = substr($img, strpos($img, ',') + 1);
+    // Fix base64 padding
+    if (strlen($b64) % 4 !== 0) $b64 .= str_repeat('=', 4 - strlen($b64) % 4);
+    $bin = base64_decode($b64, true);
     if ($bin === false || strlen($bin) < 100 || strlen($bin) > 600 * 1024 || substr($bin, 0, 2) !== "\xFF\xD8") {
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => 'Frame webcam tidak valid']);
@@ -385,8 +438,9 @@ if ($action === 'upload_webcam') {
 
     $dir = __DIR__ . '/../assets/uploads/webcam';
     if (!is_dir($dir)) @mkdir($dir, 0755, true);
-    $relPath = 'assets/uploads/webcam/sess_' . $sessionId . '.jpg';
-    if (@file_put_contents($dir . '/sess_' . $sessionId . '.jpg', $bin, LOCK_EX) === false) {
+    // Use timestamp to avoid overwrite race
+    $relPath = 'assets/uploads/webcam/sess_' . $sessionId . '_' . time() . '.jpg';
+    if (@file_put_contents($dir . '/sess_' . $sessionId . '_' . time() . '.jpg', $bin, LOCK_EX) === false) {
         echo json_encode(['success' => false, 'error' => 'Gagal menyimpan frame']);
         exit;
     }
@@ -421,9 +475,9 @@ if ($action === 'upload_webcam') {
                 error_log('[replay-webcam] gagal simpan frame ' . $rf);
             } else {
                 $all = glob($replayDir . '/frame_*.jpg') ?: [];
-                if (count($all) > 540) {
+                if (count($all) > $proc['webcam']['max_replay_frames']) {
                     sort($all);
-                    foreach (array_slice($all, 0, count($all) - 540) as $old) {
+                    foreach (array_slice($all, 0, count($all) - $proc['webcam']['max_replay_frames']) as $old) {
                         @unlink($old);
                     }
                 }
@@ -477,8 +531,39 @@ if ($action === 'upload_webcam_video') {
         echo json_encode(['success' => false, 'error' => 'Nomor chunk tidak valid']);
         exit;
     }
-    $validMimes = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
-    if (!in_array($mime, $validMimes, true)) {
+
+    // ── Sequence validation ───────────────────────────────────
+    $expectedChunkNo = (int)($session['video_chunks'] ?? 0) + 1;
+    if ($chunkNo !== $expectedChunkNo) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => "Chunk sequence mismatch: expected {$expectedChunkNo}, got {$chunkNo}"]);
+        exit;
+    }
+
+    // ── HMAC validation ───────────────────────────────────────
+    $sessionSecret = hash_hmac('sha256', "{$sessionId}|{$me['id']}", $csrf);
+    $clientSig = (string)($data['chunk_sig'] ?? '');
+    $expectedSig = hash_hmac('sha256', "{$chunkNo}|{$mime}|{$b64}", $sessionSecret);
+    if (!hash_equals($expectedSig, $clientSig)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'Invalid chunk signature']);
+        exit;
+    }
+
+    // ── Disk quota per session ────────────────────────────────
+    // $videoMaxTotal already defined from config
+    $videoDir = __DIR__ . '/../assets/uploads/webcam-video/sess_' . $sessionId;
+    $videoBytes = 0;
+    if (is_dir($videoDir)) {
+        foreach (glob($videoDir . '/chunk_*.webm') as $f) $videoBytes += filesize($f);
+        foreach (glob($videoDir . '/chunk_*.mp4') as $f) $videoBytes += filesize($f);
+    }
+    if (($videoBytes + strlen($bin)) > $videoMaxTotal) {
+        echo json_encode(['success' => false, 'error' => 'Video quota exceeded (500MB/session)']);
+        exit;
+    }
+
+    if (!in_array($mime, $videoValidMimes, true)) {
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => 'Mime type rekaman tidak dikenali']);
         exit;
@@ -486,7 +571,7 @@ if ($action === 'upload_webcam_video') {
     $bin = base64_decode($b64, true);
     if ($bin === false || strlen($bin) < 2000 || strlen($bin) > 8 * 1024 * 1024) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Data chunk video tidak valid']);
+        echo json_encode(['success' => false, 'error' => 'Data chunk video tidak valid (size)']);
         exit;
     }
 
@@ -497,7 +582,7 @@ if ($action === 'upload_webcam_video') {
         exit;
     }
 
-    $ext = (strpos($mime, 'mp4') !== false) ? 'mp4' : 'webm';
+    $ext = (strpos($mime, 'mp4') !== false) ? 'mp4' : 'webm'; // valid mimes already checked
     $vdir = __DIR__ . '/../assets/uploads/webcam-video/sess_' . $sessionId;
     if (!is_dir($vdir)) {
         if (!@mkdir($vdir, 0755, true)) {

@@ -45,7 +45,13 @@ $freshStudent = Database::fetch(
     [(int)$student['id'], $tenantId]
 );
 if ($freshStudent) {
-    $freshStudent['role'] = 'student';
+    // HANYA refresh field yang perlu, JANGAN overwrite role/tenant_id/id
+    $preserveKeys = ['role', 'tenant_id', 'id'];
+    foreach ($preserveKeys as $k) {
+        if (isset($_SESSION['auth_user'][$k])) {
+            $freshStudent[$k] = $_SESSION['auth_user'][$k];
+        }
+    }
     $_SESSION['auth_user'] = $freshStudent;
     $student = $freshStudent;
 }

@@ -12,6 +12,14 @@ require_once __DIR__ . '/_bootstrap.php';
 
 $errorLog = __DIR__ . '/../storage/logs/api_monitor_error.log';
 
+// ── Rate Limiting Monitor API ────────────────────────────────
+$monitorRateKey = "monitor_api_{$examId}_{$user['id']}";
+$lock = Helper::loginRateStatus($monitorRateKey);
+if ($lock > 0) {
+    Helper::jsonResponse(['error' => 'Rate limit exceeded', 'retry_after' => $lock], 429);
+}
+Helper::loginRateFail($monitorRateKey);
+
 try {
     $examId = (int)($_GET['exam_id'] ?? 0);
 
@@ -43,17 +51,35 @@ try {
 
     $now = time();
 
-    $participantsRaw = Database::fetchAll(
-        "SELECT es.id, es.status, es.total_violations, es.start_time, es.end_time,
-                es.extra_time_minutes, es.last_activity, es.finish_time, es.score, es.ip_address,
-                es.last_webcam_frame, es.last_webcam_at, es.webcam_status,
-                st.name as student_name, st.nis, c.name as class_name,
-                (SELECT COUNT(*) FROM exam_answers WHERE session_id = es.id AND (student_answer IS NOT NULL OR answer_text IS NOT NULL)) as answered_count
-         FROM exam_sessions es
-         JOIN students st ON es.student_id = st.id
-         LEFT JOIN classes c ON st.class_id = c.id
-         WHERE es.exam_id = ? AND es.tenant_id = ?
-         ORDER BY es.status DESC, es.total_violations DESC, es.start_time DESC",
+    // Pagination
+    $page = max(1, (int)($_GET['page'] ?? 1));
+    $perPage = min(100, (int)($_GET['per_page'] ?? 50));
+    $offset = ($page - 1) * $perPage;
+
+    // Single query with answered_count via LEFT JOIN (fix N+1)
+    $participantsRaw = Database::fetchAll("
+        SELECT es.id, es.status, es.total_violations, es.start_time, es.end_time,
+               es.extra_time_minutes, es.last_activity, es.finish_time, es.score,
+               es.last_webcam_frame, es.last_webcam_at, es.webcam_status,
+               st.name as student_name, st.nis, c.name as class_name,
+               COALESCE(ea.answered_count, 0) as answered_count
+        FROM exam_sessions es
+        JOIN students st ON es.student_id = st.id
+        LEFT JOIN classes c ON st.class_id = c.id
+        LEFT JOIN (
+            SELECT session_id, COUNT(*) as answered_count
+            FROM exam_answers
+            WHERE student_answer IS NOT NULL OR answer_text IS NOT NULL
+            GROUP BY session_id
+        ) ea ON ea.session_id = es.id
+        WHERE es.exam_id = ? AND es.tenant_id = ?
+        ORDER BY es.status DESC, es.total_violations DESC, es.start_time DESC
+        LIMIT ? OFFSET ?
+    ", [$examId, $tenantId, $perPage, $offset]);
+
+    // Total count for pagination
+    $totalParticipants = (int)Database::fetchColumn(
+        "SELECT COUNT(*) FROM exam_sessions WHERE exam_id = ? AND tenant_id = ?",
         [$examId, $tenantId]
     );
 
@@ -111,7 +137,8 @@ $participants = array_map(function($p) use ($now, &$kpi, &$totalProgressPct, $to
     $pct = $totalQuestionsInBank > 0 ? min(100, round(($answered / $totalQuestionsInBank) * 100)) : 0;
     $totalProgressPct += $pct;
 
-    $hasWebcam = !empty($p['last_webcam_frame']) && file_exists(__DIR__ . '/../' . $p['last_webcam_frame']);
+    // Remove file_exists() syscall per participant - trust DB
+    $hasWebcam = !empty($p['last_webcam_frame']);
     $isWebcamLive = !empty($p['last_webcam_at']) && ($now - strtotime($p['last_webcam_at']) <= 20);
     // Lewat proxy terautentikasi (file asli diblokir .htaccess)
     $webcamUrl = $hasWebcam
@@ -184,6 +211,9 @@ Helper::jsonResponse([
     'total_questions'     => $totalQuestionsInBank,
     'last_update'         => date('Y-m-d H:i:s'),
     'participant_count'   => count($participants),
+    'total_participants'  => $totalParticipants,
+    'page'                => $page,
+    'per_page'            => $perPage,
     'kpi'                 => $kpi,
     'participants'        => $participants,
     'recent_logs'         => $formattedLogs

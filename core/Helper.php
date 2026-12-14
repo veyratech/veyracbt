@@ -104,18 +104,27 @@ class Helper {
         // ── Mirror ke cookie (untuk user terautentikasi) ──
         // Menjamin "form terakhir yang di-render" selalu bisa di-recover walau
         // sesinya mati lewat jalur apa pun (SSO re-login, GC, browser close).
-        // Aman: HttpOnly + SameSite=Lax + terikat user id; hanya di-re-adopt
+        // Aman: HttpOnly + SameSite=Strict + terikat user id; hanya di-re-adopt
         // untuk user yang sama (lihat verifyCsrf case-2).
         $uid = (string)($_SESSION['auth_user']['id'] ?? '');
         if ($uid !== '') {
             $mirror = $uid . '|' . $tok;
             if ((string)($_COOKIE['cbt_csrf_prev'] ?? '') !== $mirror && !headers_sent()) {
+                // Domain binding: hanya set domain jika BUKAN localhost/IP
+                $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+                $host = explode(':', $host)[0];
+                $cookieDomain = (filter_var($host, FILTER_VALIDATE_IP) || $host === 'localhost')
+                    ? ''  // current host only
+                    : $host;  // exact host, BUKAN root domain
+
+                $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
                 setcookie('cbt_csrf_prev', $mirror, [
                     'expires'  => time() + 1800,
                     'path'     => '/',
-                    'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+                    'secure'   => $isHttps,
                     'httponly' => true,
-                    'samesite' => 'Lax',
+                    'samesite' => 'Strict',
+                    'domain'   => $cookieDomain,
                 ]);
             }
         }
@@ -157,22 +166,19 @@ class Helper {
             return; // valid: user sama, token sebelumnya, masih dalam window
         }
 
-        // Invalid — 403 + diagnostik ringkas (muncul di response body & error_log)
+        // Invalid — 403 + diagnostik ringkas (tanpa PII di log)
         $uid   = $_SESSION['auth_user']['id'] ?? 'none';
-        $uname = $_SESSION['auth_user']['username'] ?? '(none)';
         $diag  = sprintf(
-            'CSRF-403|sess_has=%s|post_has=%s|uid=%s|cookie=%s|cookie_uid_match=%s|path=%s|save=%s',
+            'CSRF-403|sess_has=%s|post_has=%s|uid_hash=%s|cookie=%s|path=%s',
             $sessToken !== '' ? 'yes' : 'NO',
             $token !== '' ? 'yes' : 'NO',
-            $uid,
+            $uid !== 'none' ? substr(hash('sha256', (string)$uid), 0, 8) : 'none',
             $cookiePrev !== '' ? 'yes' : 'NO',
-            ($cookiePrev !== '' && strpos($cookiePrev, (string)$uid . '|') === 0) ? 'yes' : 'no',
-            $_SERVER['REQUEST_URI'] ?? '?',
-            ini_get('session.save_path') ?: 'host-default'
+            $_SERVER['REQUEST_URI'] ?? '?'
         );
         error_log('[CBT CSRF] ' . $diag);
         http_response_code(403);
-        die('Permintaan ditolak: token keamanan (CSRF) tidak valid atau kedaluwarsa. Silakan muat ulang halaman dan coba lagi. [' . $diag . ']');
+        die('Permintaan ditolak: token keamanan (CSRF) tidak valid atau kedaluwarsa. Silakan muat ulang halaman dan coba lagi.');
     }
 
     /**
@@ -192,112 +198,65 @@ class Helper {
     }
 
     /* =========================================================
-       RATE LIMITING (LOGIN BRUTE FORCE PROTECTION)
+       RATE LIMITING — DATABASE BACKED (Thread-Safe)
        ========================================================= */
 
-    private static function rateLimitFile(string $key): string {
-        $dir = __DIR__ . '/../storage/rate_limits';
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0750, true);
-            $ht = $dir . '/.htaccess';
-            if (!file_exists($ht)) {
-                @file_put_contents($ht, "Require all denied\n");
-            }
+    /** Initialize rate_limits table (call once at bootstrap) */
+    public static function initRateLimitTable(): void {
+        if (!class_exists('Database')) {
+            require_once __DIR__ . '/Database.php';
         }
-        return $dir . '/' . md5($key) . '.json';
+        try {
+            Database::query("
+                CREATE TABLE IF NOT EXISTS rate_limits (
+                    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    `key` VARCHAR(191) NOT NULL,
+                    count INT UNSIGNED NOT NULL DEFAULT 1,
+                    last_attempt INT UNSIGNED NOT NULL,
+                    expires_at INT UNSIGNED NOT NULL,
+                    UNIQUE KEY uq_key (`key`),
+                    INDEX idx_expires (expires_at)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
+        } catch (Throwable $e) {
+            error_log('[rate_limit_init] ' . $e->getMessage());
+        }
     }
 
-    /** Cek apakah IP/user saat ini terkunci karena terlalu banyak percobaan gagal.
-        Returns lock seconds remaining, or 0 if not locked. */
+    /** Cek lock status — returns seconds remaining, or 0 if not locked */
     public static function loginRateStatus(string $key): int {
         if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
             @session_start();
         }
-
-        // Jika runner/kode secara eksplisit mengosongkan bucket sesi (misal unit test)
-        if (isset($_SESSION['login_attempts']) && is_array($_SESSION['login_attempts']) && empty($_SESSION['login_attempts'])) {
-            $file = self::rateLimitFile($key);
-            if (file_exists($file)) @unlink($file);
-            return 0;
-        }
-
-        $sessionBucket = $_SESSION['login_attempts'][$key] ?? null;
-
-        // Ambil juga dari file-storage persisten (mencegah bypass tanpa cookie)
-        $file = self::rateLimitFile($key);
-        $fileBucket = null;
-        if (file_exists($file)) {
-            $raw = @file_get_contents($file);
-            if ($raw) {
-                $data = @json_decode($raw, true);
-                if (is_array($data) && isset($data['count'], $data['last_attempt'])) {
-                    $fileBucket = $data;
-                }
-            }
-        }
-
-        $count = max((int)($sessionBucket['count'] ?? 0), (int)($fileBucket['count'] ?? 0));
-        $lastAttempt = max((int)($sessionBucket['last_attempt'] ?? 0), (int)($fileBucket['last_attempt'] ?? 0));
-
-        if ($lastAttempt === 0 || $count === 0) {
-            return 0;
-        }
-
-        $elapsed = time() - $lastAttempt;
-        if ($elapsed > 900) { // window 15 menit
+        $now = time();
+        $row = Database::fetch(
+            "SELECT count, last_attempt FROM rate_limits WHERE `key` = ? AND expires_at > ?",
+            [$key, $now]
+        );
+        if (!$row) return 0;
+        if (($now - (int)$row['last_attempt']) > 900) {
             self::loginRateClear($key);
             return 0;
         }
-
-        if ($count >= 5) {
-            return 900 - $elapsed; // sisa detik lock
-        }
-        return 0;
+        return (int)$row['count'] >= 5 ? 900 - ($now - (int)$row['last_attempt']) : 0;
     }
 
-    /** Catat satu percobaan login gagal. */
+    /** Catat percobaan gagal — atomic upsert */
     public static function loginRateFail(string $key): void {
-        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
-            @session_start();
-        }
         $now = time();
-
-        // 1. Session bucket
-        if (!isset($_SESSION['login_attempts'][$key])) {
-            $_SESSION['login_attempts'][$key] = ['count' => 0, 'last_attempt' => $now];
-        }
-        $_SESSION['login_attempts'][$key]['count']++;
-        $_SESSION['login_attempts'][$key]['last_attempt'] = $now;
-
-        // 2. File-based persistent bucket
-        $file = self::rateLimitFile($key);
-        $fileCount = 0;
-        if (file_exists($file)) {
-            $raw = @file_get_contents($file);
-            if ($raw) {
-                $data = @json_decode($raw, true);
-                if (is_array($data) && isset($data['count'], $data['last_attempt'])) {
-                    if (($now - (int)$data['last_attempt']) <= 900) {
-                        $fileCount = (int)$data['count'];
-                    }
-                }
-            }
-        }
-        $fileCount++;
-        @file_put_contents($file, json_encode(['count' => $fileCount, 'last_attempt' => $now]), LOCK_EX);
+        Database::query("
+            INSERT INTO rate_limits (`key`, count, last_attempt, expires_at)
+            VALUES (?, 1, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                count = count + 1,
+                last_attempt = VALUES(last_attempt),
+                expires_at = VALUES(expires_at)
+        ", [$key, $now, $now + 900]);
     }
 
-    /** Reset counter setelah login sukses. */
+    /** Reset counter setelah login sukses */
     public static function loginRateClear(string $key): void {
-        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
-            @session_start();
-        }
-        unset($_SESSION['login_attempts'][$key]);
-
-        $file = self::rateLimitFile($key);
-        if (file_exists($file)) {
-            @unlink($file);
-        }
+        Database::delete("rate_limits", "`key` = ?", [$key]);
     }
 
     /* =========================================================

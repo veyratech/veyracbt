@@ -876,6 +876,7 @@ class CBTEngine {
             });
             const data = await res.json();
             this.setOnlineStatus(true);
+            this.consecutiveFailures = 0;
             this.flushOfflineQueue();
 
             if (!data.success && data.blocked) {

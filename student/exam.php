@@ -23,7 +23,8 @@ if ($sessionId <= 0) { Helper::redirect('dashboard.php'); exit; }
 // Ambil sesi + info ujian
 $session = Database::fetch(
     "SELECT es.*, e.title as exam_title, e.duration_minutes, e.max_violations,
-            e.show_score_immediately, qb.title as bank_title, s.name as subject_name
+            e.show_score_immediately, e.extra_time_minutes,
+            qb.title as bank_title, s.name as subject_name
      FROM exam_sessions es
      JOIN exams e ON es.exam_id = e.id
      JOIN question_banks qb ON e.bank_id = qb.id

@@ -168,7 +168,8 @@ class Auth {
             );
             return array_map('intval', array_column($rows, 'subject_id'));
         } catch (Throwable $e) {
-            return []; // tabel belum migrasi → guru tidak melihat data apa pun (fail-safe)
+            error_log('[teacherSubjectIds] Table missing or error: ' . $e->getMessage());
+            return null;  // null = unrestricted (admin/proctor), bukan [] (blocked)
         }
     }
 

@@ -32,7 +32,12 @@ $frame = Database::fetchColumn(
     "SELECT last_webcam_frame FROM exam_sessions WHERE id = ? AND tenant_id = ?",
     [$sessionId, $tenantId]
 );
-$rel = $frame ?: ('assets/uploads/webcam/sess_' . $sessionId . '.jpg');
+if (!$frame) {
+    // No frame recorded yet - return 404 instead of placeholder
+    http_response_code(404);
+    exit;
+}
+$rel = $frame;
 $rel = str_replace('\\', '/', (string)$rel);
 
 // Tolak path traversal & paksa berada di dalam folder webcam
@@ -43,9 +48,22 @@ if (strpos($rel, '..') !== false || strpos($rel, 'assets/uploads/webcam/') !== 0
 
 $abs  = realpath(__DIR__ . '/../' . $rel);
 $root = realpath(__DIR__ . '/../assets/uploads/webcam');
+// Block symlink attacks
+if ($abs !== false && is_link($abs)) {
+    http_response_code(400);
+    exit;
+}
 if ($abs === false || $root === false || strpos($abs, $root) !== 0 || !is_file($abs)) {
     http_response_code(404);
     exit;
 }
+
+// Rate limit frame scraping
+$rateKey = "webcam_frame_{$sessionId}_{$tenantId}";
+if (Helper::loginRateStatus($rateKey) > 0) {
+    http_response_code(429);
+    exit;
+}
+Helper::loginRateFail($rateKey);
 
 readfile($abs);
