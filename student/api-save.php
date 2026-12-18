@@ -296,13 +296,15 @@ if ($action === 'save_answer' || $action === 'toggle_doubt') {
     );
     if (!$exists) {
         // Baris dibuat saat sesi dimulai; buat darurat bila hilang
+        // Penting: is_correct = NULL berarti belum pernah dikerjakan
         Database::insert('exam_answers', [
             'tenant_id'     => $tenantId,
             'session_id'    => $sessionId,
             'question_id'   => $questionId,
             'student_answer'=> null,
+            'answer_text'   => null,
             'is_doubt'      => 0,
-            'is_correct'    => $q['question_type'] === 'pg' ? 0 : null,
+            'is_correct'    => null,  // NULL = belum dinilai
         ]);
     }
 
