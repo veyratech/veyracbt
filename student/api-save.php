@@ -120,18 +120,20 @@ $blockedResp = function () use ($status) {
     exit;
 };
 
-// Skor sementara (pola finish.php): benar / terjawab × 100
+// Skor sementara: benar / total_PG × 100 (essay tidak ikut)
 $currentScore = function () use ($sessionId): float {
     $row = Database::fetch(
         "SELECT
-            SUM(CASE WHEN student_answer IS NOT NULL THEN 1 ELSE 0 END) AS answered,
-            SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correct
-         FROM exam_answers WHERE session_id = ?",
+            SUM(CASE WHEN question_type = 'pg' THEN 1 ELSE 0 END) AS pg_count,
+            SUM(CASE WHEN question_type = 'pg' AND is_correct = 1 THEN 1 ELSE 0 END) AS correct_pg
+         FROM exam_answers ea
+         JOIN questions q ON ea.question_id = q.id
+         WHERE ea.session_id = ?",
         [$sessionId]
     );
-    $answered = (int)($row['answered'] ?? 0);
-    $correct  = (int)($row['correct'] ?? 0);
-    return $answered > 0 ? round(($correct / $answered) * 100, 2) : 0.0;
+    $pgCount   = (int)($row['pg_count'] ?? 0);
+    $correctPg = (int)($row['correct_pg'] ?? 0);
+    return $pgCount > 0 ? round(($correctPg / $pgCount) * 100, 2) : 0.0;
 };
 
 /* ────────────────────────────────────────────────────────────────
@@ -333,8 +335,13 @@ if ($action === 'save_answer' || $action === 'toggle_doubt') {
         }
         $update['student_answer'] = $answerRaw !== '' ? $answerRaw : null;
         $update['answer_text']    = null;
+        // FIX: Re-shuffle soal pakai seed yang sama seperti exam.php
+        // Seed = exam_id|question_id|student_id (deterministik per siswa per soal)
+        $seed = "{$session['exam_id']}|{$questionId}|{$me['id']}";
+        $shuffledQ = \Helper::shuffleOptions($q, $seed);
+        $correctAnswer = $shuffledQ['correct_answer'];
         // Koreksi PG selalu dihitung ulang di server (jawaban boleh berubah)
-        $update['is_correct'] = ($answerRaw !== '' && $answerRaw === strtoupper($q['correct_answer'])) ? 1 : 0;
+        $update['is_correct'] = ($answerRaw !== '' && $answerRaw === $correctAnswer) ? 1 : 0;
     } else {
         // Essay: simpan teks; penilaian oleh guru (is_correct tidak diubah)
         $update['answer_text']    = mb_substr((string)$answerText, 0, 8000);
@@ -353,31 +360,33 @@ if ($action === 'save_answer' || $action === 'toggle_doubt') {
  * ──────────────────────────────────────────────────────────────── */
 if ($action === 'finish_exam') {
     if ($isPractice) {
-        // Hitung skor dan simpan ke practice_sessions
-        // Better: query tanpa WHERE untuk aggregates yang akurat
+        // Hitung skor: benar / total_PG × 100 (essay tidak ikut)
         $stats = Database::fetch(
             "SELECT
-                SUM(CASE WHEN student_answer IS NOT NULL AND is_correct = 1 THEN 1 ELSE 0 END) AS correct,
-                SUM(CASE WHEN student_answer IS NOT NULL AND is_correct = 0 THEN 1 ELSE 0 END) AS wrong,
-                SUM(CASE WHEN student_answer IS NULL THEN 1 ELSE 0 END) AS blank,
-                COUNT(*) AS total
-             FROM exam_answers WHERE session_id = ?",
+                SUM(CASE WHEN question_type = 'pg' AND is_correct = 1 THEN 1 ELSE 0 END) AS correct,
+                SUM(CASE WHEN question_type = 'pg' AND is_correct = 0 THEN 1 ELSE 0 END) AS wrong,
+                SUM(CASE WHEN question_type = 'pg' AND is_correct IS NULL THEN 1 ELSE 0 END) AS blank_pg,
+                SUM(CASE WHEN question_type = 'essay' THEN 1 ELSE 0 END) AS essay_count
+             FROM exam_answers ea
+             JOIN questions q ON ea.question_id = q.id
+             WHERE ea.session_id = ?",
             [$sessionId]
         );
-        $total   = (int)($stats['total'] ?? 0);
-        $correct = (int)($stats['correct'] ?? 0);
-        $wrong   = (int)($stats['wrong'] ?? 0);
-        $blank   = (int)($stats['blank'] ?? 0);
-        $score   = $total > 0 ? round(($correct / $total) * 100, 2) : 0;
+        $correctPg   = (int)($stats['correct'] ?? 0);
+        $wrongPg     = (int)($stats['wrong'] ?? 0);
+        $blankPg     = (int)($stats['blank_pg'] ?? 0);
+        $essayCount  = (int)($stats['essay_count'] ?? 0);
+        $totalPg     = $correctPg + $wrongPg + $blankPg;
+        $score       = $totalPg > 0 ? round(($correctPg / $totalPg) * 100, 2) : 0;
 
         // Simpan ke practice_sessions (bukan exam_sessions)
         $psId = (int)($_SESSION['practice_session_id'] ?? 0);
         if ($psId > 0) {
             Database::update('practice_sessions', [
                 'score'         => $score,
-                'correct_count' => $correct,
-                'wrong_count'   => $wrong,
-                'blank_count'   => $blank,
+                'correct_count' => $correctPg,
+                'wrong_count'   => $wrongPg,
+                'blank_count'   => $blankPg,
             ], 'id = ? AND tenant_id = ?', [$psId, $tenantId]);
         }
 

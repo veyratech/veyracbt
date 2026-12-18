@@ -61,17 +61,26 @@ if ($session['status'] === 'blocked') {
 }
 
 // Masih berjalan → kumpulkan
-// Hitung nilai: benar / terjawab × 100 (essay dinilai guru terpisah)
+// Hitung nilai: benar / total_soal × 100
+// Catatan: essay memiliki is_correct = NULL sampai dinilai guru,
+// dan tidak ikut nilai otomatis (hanya PG yang dihitung)
 $row = Database::fetch(
     "SELECT
-        SUM(CASE WHEN student_answer IS NOT NULL THEN 1 ELSE 0 END) AS answered,
-        SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correct
-     FROM exam_answers WHERE session_id = ?",
+        COUNT(*) AS total_questions,
+        SUM(CASE WHEN question_type = 'pg' THEN 1 ELSE 0 END) AS pg_count,
+        SUM(CASE WHEN question_type = 'pg' AND is_correct = 1 THEN 1 ELSE 0 END) AS correct_pg,
+        SUM(CASE WHEN student_answer IS NOT NULL AND is_correct IS NULL THEN 1 ELSE 0 END) AS essay_answered
+     FROM exam_answers ea
+     JOIN questions q ON ea.question_id = q.id
+     WHERE ea.session_id = ?",
     [$sessionId]
 );
-$answered = (int)($row['answered'] ?? 0);
-$correct  = (int)($row['correct'] ?? 0);
-$score    = $answered > 0 ? round(($correct / $answered) * 100, 2) : 0;
+$totalQuestions = (int)($row['total_questions'] ?? 0);
+$pgCount        = (int)($row['pg_count'] ?? 0);
+$correctPg      = (int)($row['correct_pg'] ?? 0);
+
+// Nilai dari PG only: benar / total_PG × 100
+$score = $pgCount > 0 ? round(($correctPg / $pgCount) * 100, 2) : 0;
 
 Database::update('exam_sessions', [
     'status'      => 'completed',

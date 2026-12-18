@@ -37,12 +37,22 @@ $answers = Database::fetchAll(
     [$sessionId]
 );
 $totalQuestions = count($answers);
+$pgQuestions = 0;
 $correctCount = 0;
+$essayScore = 0;
 foreach ($answers as $a) {
-    if (($a['is_correct'] ?? null) == 1) $correctCount++;
+    if (($a['question_type'] ?? 'pg') === 'pg') {
+        $pgQuestions++;
+        if (($a['is_correct'] ?? null) == 1) $correctCount++;
+    } else {
+        if (($a['essay_score'] ?? null) !== null) {
+            $essayScore += (int)($a['essay_score'] ?? 0);
+        }
+    }
 }
 $score = $session['score'] ?? 0;
-$percentage = $totalQuestions > 0 ? round(($correctCount / $totalQuestions) * 100, 1) : 0;
+// Show percentage based on PG only (essay nilai terpisah dari guru)
+$percentage = $pgQuestions > 0 ? round(($correctCount / $pgQuestions) * 100, 1) : 0;
 ?>
 
 <style>
@@ -75,9 +85,18 @@ $percentage = $totalQuestions > 0 ? round(($correctCount / $totalQuestions) * 10
 
 <!-- STATS -->
 <div class="res-details">
-    <div class="res-stat"><div class="res-stat-val"><?= $correctCount ?></div><div class="res-stat-lbl">Benar</div></div>
-    <div class="res-stat"><div class="res-stat-val" style="color:#dc2626;"><?= $totalQuestions - $correctCount ?></div><div class="res-stat-lbl">Salah</div></div>
-    <div class="res-stat"><div class="res-stat-val" style="color:#d97706;"><?= $percentage ?>%</div><div class="res-stat-lbl">Akurasi</div></div>
+    <?php if ($pgQuestions > 0): ?>
+    <div class="res-stat"><div class="res-stat-val"><?= $correctCount ?></div><div class="res-stat-lbl">Benar (PG)</div></div>
+    <div class="res-stat"><div class="res-stat-val" style="color:#dc2626;"><?= $pgQuestions - $correctCount ?></div><div class="res-stat-lbl">Salah (PG)</div></div>
+    <div class="res-stat"><div class="res-stat-val" style="color:#d97706;"><?= $percentage ?>%</div><div class="res-stat-lbl">Akurasi PG</div></div>
+    <?php else: ?>
+    <div class="res-stat"><div class="res-stat-val">-</div><div class="res-stat-lbl">Benar (PG)</div></div>
+    <div class="res-stat"><div class="res-stat-val">-</div><div class="res-stat-lbl">Salah (PG)</div></div>
+    <div class="res-stat"><div class="res-stat-val" style="color:#d97706;">-</div><div class="res-stat-lbl">Akurasi PG</div></div>
+    <?php endif; ?>
+    <?php if ($essayScore > 0): ?>
+    <div class="res-stat"><div class="res-stat-val"><?= $essayScore ?> poin</div><div class="res-stat-lbl">Essay</div></div>
+    <?php endif; ?>
 </div>
 
 <!-- QUESTION REVIEW -->
