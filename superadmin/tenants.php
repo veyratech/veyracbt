@@ -122,6 +122,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if ($themeColor !== '' && $themeColor[0] !== '#') { $themeColor = '#' . $themeColor; }
         if (!preg_match('/^#[0-9a-f]{6}$/', $themeColor)) { $themeColor = ''; }
 
+        // Baris instansi/yayasan pada kop dokumen resmi
+        $institutionLine = trim((string)($_POST['institution_line'] ?? ''));
+        if (mb_strlen($institutionLine) > 255) { $institutionLine = mb_substr($institutionLine, 0, 255); }
+
         if (empty($adminPass)) {
             Helper::setFlash('danger', 'Kata sandi admin tenant wajib diisi.');
             $error = true;
@@ -149,6 +153,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'package'       => $package,
                 'student_quota' => $quota,
                 'theme_color'   => $themeColor !== '' ? $themeColor : null,
+                'institution_line' => $institutionLine !== '' ? $institutionLine : null,
                 'is_active'     => 1
             ]);
 
@@ -179,12 +184,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if ($themeColor !== '' && $themeColor[0] !== '#') { $themeColor = '#' . $themeColor; }
         if (!preg_match('/^#[0-9a-f]{6}$/', $themeColor)) { $themeColor = ''; }
 
+        // Baris instansi/yayasan pada kop dokumen resmi
+        $institutionLine = trim((string)($_POST['institution_line'] ?? ''));
+        if (mb_strlen($institutionLine) > 255) { $institutionLine = mb_substr($institutionLine, 0, 255); }
+
         if ($id > 0 && !empty($name)) {
             Database::update('tenants', [
                 'name'          => $name,
                 'package'       => $package,
                 'student_quota' => $quota,
                 'theme_color'   => $themeColor !== '' ? $themeColor : null,
+                'institution_line' => $institutionLine !== '' ? $institutionLine : null,
                 'is_active'     => $isActive
             ], 'id = :id', ['id' => $id]);
             Helper::setFlash('success', "Tenant '{$name}' berhasil diperbarui.");
@@ -419,6 +429,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
 
                 <div class="form-group">
+                    <label class="form-label">Baris Instansi / Yayasan (Kop Dokumen) <span style="font-weight: 400; color: var(--text-muted);">(opsional)</span></label>
+                    <input type="text" name="institution_line" class="form-control" placeholder="Contoh: YAYASAN PENDIDIKAN ... / DINAS PENDIDIKAN" maxlength="255">
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Tampil di kop transkrip, BAU, kartu siswa, dll. Kosongkan untuk memakai teks bawaan.</div>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label">Warna Brand Sekolah <span style="font-weight: 400; color: var(--text-muted);">(white-label, opsional)</span></label>
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <input type="color" id="addThemeColorPicker" value="#0b63e5" style="width: 48px; height: 40px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer;">
@@ -536,6 +552,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         <label class="form-label">Batas Kuota Siswa</label>
                         <input type="number" name="student_quota" class="form-control" value="<?= (int)($editTenant['student_quota'] ?? 500) ?>" min="10" required>
                     </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Baris Instansi / Yayasan (Kop Dokumen) <span style="font-weight: 400; color: var(--text-muted);">(opsional)</span></label>
+                    <input type="text" name="institution_line" class="form-control" value="<?= htmlspecialchars($editTenant['institution_line'] ?? '') ?>" placeholder="Contoh: YAYASAN PENDIDIKAN ... / DINAS PENDIDIKAN" maxlength="255">
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Tampil di kop transkrip, BAU, kartu siswa, dll. Kosongkan untuk memakai teks bawaan.</div>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Warna Brand Sekolah <span style="font-weight: 400; color: var(--text-muted);">(white-label, opsional)</span></label>

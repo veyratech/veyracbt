@@ -176,7 +176,7 @@ p.intro{text-align:justify;margin:0 0 16px;text-indent:40px;}
             <div class="kop-logo-emblem"><?= strtoupper(substr($school['name'] ?: 'CBT', 0, 2)) ?></div>
         <?php endif; ?>
         <div class="kop-text">
-            <div class="kop-instansi">PEMERINTAH PROVINSI DAERAH KHUSUS &bull; DINAS PENDIDIKAN</div>
+            <div class="kop-instansi"><?= htmlspecialchars(trim((string)($school['institution_line'] ?? '')) ?: 'PEMERINTAH PROVINSI DAERAH KHUSUS • DINAS PENDIDIKAN') ?></div>
             <div class="kop-sekolah"><?= strtoupper(htmlspecialchars($school['name'] ?? 'CBT Online')) ?></div>
             <div class="kop-alamat"><?= htmlspecialchars($school['address'] ?? '-') ?>&bull; Telp: <?= htmlspecialchars($school['phone'] ?? '-') ?></div>
             <div class="kop-kontak">KODE TENANT: <?= htmlspecialchars($school['code']) ?>&bull; Sistem Ujian Berbasis Komputer (CBT)</div>

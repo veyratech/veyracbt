@@ -17,6 +17,7 @@ require_once __DIR__ . '/../core/Helper.php';
 
 // ── AUTO MIGRATION: white-label — warna brand per sekolah ──
 Helper::ensureTenantThemeColumn();
+Helper::ensureTenantInstitutionLineColumn();
 // ── AUTO MIGRATION: pembukaan bertahap (staggered start) ujian ──
 Helper::ensureExamStaggerColumn();
 

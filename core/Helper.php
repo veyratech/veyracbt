@@ -955,6 +955,36 @@ class Helper {
     }
 
     /**
+     * Migrasi idempoten kolom kop surat: tenants.institution_line VARCHAR(255).
+     * Baris instansi/yayasan pada kop dokumen resmi (transkrip, BAU, kartu, dll).
+     * Kosong/null = pakai default bawaan aplikasi.
+     */
+    public static function ensureTenantInstitutionLineColumn(): void {
+        static $done = false;
+        if ($done) return;
+        $done = true;
+        if (!class_exists('Database')) {
+            require_once __DIR__ . '/Database.php';
+        }
+        if (self::migrationMarkerFresh('tenant-inst-line')) return;
+        try {
+            $exists = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'tenants'
+                   AND column_name = 'institution_line'",
+                []
+            ) > 0;
+            if (!$exists) {
+                Database::query("ALTER TABLE tenants ADD COLUMN institution_line VARCHAR(255) NULL");
+            }
+            self::stampMigrationMarker('tenant-inst-line');
+        } catch (Throwable $e) {
+            error_log('[tenant-inst-line-migration] ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Migrasi idempoten fitur "Pembukaan Bertahap" (staggered start):
      * exams.stagger_minutes INT NOT NULL DEFAULT 0.
      * 0 = semua siswa boleh mulai bersamaan; >0 = izin mulai tersebar

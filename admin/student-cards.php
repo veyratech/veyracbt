@@ -1026,7 +1026,7 @@ function generateBarcodeSvg(string $code): string {
                                         <?php endif; ?>
                                     </div>
                                     <div class="sc-kop-text">
-                                        <div class="sc-kop-instansi">DINAS PENDIDIKAN &bull; TAHUN PELAJARAN <?= htmlspecialchars($academicYear) ?></div>
+                                        <div class="sc-kop-instansi"><?= htmlspecialchars(trim((string)($school['institution_line'] ?? '')) ?: ('DINAS PENDIDIKAN • TAHUN PELAJARAN ' . $academicYear)) ?></div>
                                         <div class="sc-kop-title"><?= strtoupper(htmlspecialchars($school['name'] ?? 'CBT Online')) ?></div>
                                         <div class="sc-kop-sub">KARTU PESERTA & JADWAL RESMI ASESMEN UJIAN CBT</div>
                                     </div>

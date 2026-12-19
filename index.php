@@ -22,6 +22,7 @@ require_once __DIR__ . '/sso_client.php';
 
 // ── AUTO MIGRATION: white-label — warna brand per sekolah (idempoten) ──
 Helper::ensureTenantThemeColumn();
+Helper::ensureTenantInstitutionLineColumn();
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 

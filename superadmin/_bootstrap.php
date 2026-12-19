@@ -28,6 +28,7 @@ $user = Auth::user();
 
 // ── AUTO MIGRATION: white-label — warna brand per sekolah ──
 Helper::ensureTenantThemeColumn();
+Helper::ensureTenantInstitutionLineColumn();
 
 // Force password change if using default credentials
 if (Auth::isDefaultPassword($user['id'], $user['role'])) {

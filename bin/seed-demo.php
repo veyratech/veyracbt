@@ -29,6 +29,7 @@ require __DIR__ . '/../core/Helper.php';
 
 // Pastikan kolom fitur sudah ada (migrasi idempoten)
 Helper::ensureTenantThemeColumn();
+Helper::ensureTenantInstitutionLineColumn();
 Helper::ensureExamStaggerColumn();
 Helper::ensureVideoColumns();
 

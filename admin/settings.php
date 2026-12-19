@@ -37,6 +37,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!preg_match('/^#[0-9a-f]{6}$/', $themeColor)) { $themeColor = ''; }
         $data['theme_color'] = $themeColor !== '' ? $themeColor : null;
 
+        // Baris instansi/yayasan pada kop dokumen resmi (transkrip, BAU, kartu, dll)
+        $institutionLine = trim((string)($_POST['institution_line'] ?? ''));
+        if (mb_strlen($institutionLine) > 255) { $institutionLine = mb_substr($institutionLine, 0, 255); }
+        $data['institution_line'] = $institutionLine !== '' ? $institutionLine : null;
+
         // Upload logo (opsional) — update DB langsung agar tidak tercampur dengan field lain
         if (!empty($_FILES['logo']['tmp_name']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {
             $file = $_FILES['logo'];
@@ -181,6 +186,12 @@ require_once __DIR__ . '/header.php';
                         <label class="form-label">Kuota Siswa</label>
                         <input type="text" class="form-control" value="<?= (int)$school['student_quota'] ?> siswa" disabled>
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Baris Instansi / Yayasan (Kop Dokumen) <span style="font-weight: 400; color: var(--text-muted);">(opsional)</span></label>
+                    <input type="text" name="institution_line" class="form-control" value="<?= htmlspecialchars($school['institution_line'] ?? '') ?>" placeholder="Contoh: YAYASAN PENDIDIKAN ... / PEMERINTAH PROVINSI ... / DINAS PENDIDIKAN" maxlength="255">
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">Tampil di kop transkrip, berita acara, kartu siswa, dan dokumen resmi. Kosongkan untuk memakai teks bawaan.</div>
                 </div>
 
                 <div class="form-group" style="margin-top: 6px; padding: 16px; background: #f8fafc; border: 1px solid var(--border-light, #e2e8f0); border-radius: 12px;">
