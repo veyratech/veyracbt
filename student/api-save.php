@@ -121,10 +121,11 @@ $blockedResp = function () use ($status) {
 };
 
 // Skor sementara: benar / total_PG × 100 (essay tidak ikut)
+// Hanya hitung PG yang sudah pernah dikerjakan (is_correct IS NOT NULL)
 $currentScore = function () use ($sessionId): float {
     $row = Database::fetch(
         "SELECT
-            SUM(CASE WHEN question_type = 'pg' THEN 1 ELSE 0 END) AS pg_count,
+            SUM(CASE WHEN question_type = 'pg' AND is_correct IS NOT NULL THEN 1 ELSE 0 END) AS pg_count,
             SUM(CASE WHEN question_type = 'pg' AND is_correct = 1 THEN 1 ELSE 0 END) AS correct_pg
          FROM exam_answers ea
          JOIN questions q ON ea.question_id = q.id

@@ -83,7 +83,9 @@ $insertQ = Database::getConnection()->prepare(
     "INSERT INTO exam_answers (tenant_id, session_id, question_id, student_answer, is_doubt, is_correct) VALUES (?, ?, ?, NULL, 0, ?)"
 );
 foreach ($qIds as $qid) {
-    $insertQ->execute([$tenantId, $examSessionId, $qid, ($qTypes[$qid] ?? 'pg') === 'pg' ? 0 : null]);
+    // PG langsung dinilai server saat dijawab; essay tetap NULL sampai guru berkoreksi
+    // is_correct = NULL berarti belum dinilai (bukan 0 = salah)
+    $insertQ->execute([$tenantId, $examSessionId, $qid, null]);
 }
 
 $_SESSION['practice_mode']    = true;

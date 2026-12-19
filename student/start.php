@@ -145,7 +145,8 @@ $insQ = Database::getConnection()->prepare(
 );
 foreach ($qIds as $qid) {
     // PG langsung dinilai server saat dijawab; essay tetap NULL sampai guru berkoreksi
-    $insQ->execute([$tenantId, $sessionId, $qid, ($qTypes[$qid] ?? 'pg') === 'pg' ? 0 : null]);
+    // is_correct = NULL berarti belum dinilai (bukan 0 = salah)
+    $insQ->execute([$tenantId, $sessionId, $qid, null]);
 }
 
 Database::insert('activity_logs', [
