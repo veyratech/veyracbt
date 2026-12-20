@@ -17,6 +17,7 @@
  */
 header('Content-Type: application/json');
 header('Cache-Control: no-store, no-cache');
+require_once __DIR__ . '/../core/session-init.php';
 require_once __DIR__ . '/../core/Database.php';
 require_once __DIR__ . '/../core/Auth.php';
 
