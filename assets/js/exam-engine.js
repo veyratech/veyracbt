@@ -885,6 +885,13 @@ class CBTEngine {
             } else if (data.time_expired) {
                 alert('Waktu ujian telah habis! Nilai Anda: ' + (Number(data.score) || 0).toFixed(1));
                 window.location.href = this.finishUrl + '?session_id=' + this.sessionId;
+            } else if (!data.success) {
+                console.warn('Save request failed:', data.error || data);
+                this.consecutiveFailures = (this.consecutiveFailures || 0) + 1;
+                if (this.consecutiveFailures >= 2) {
+                    this.setOnlineStatus(false);
+                    this.enqueueOfflineSave(payload);
+                }
             }
         } catch (err) {
             console.warn('Autosave sync failed, queueing offline:', err);

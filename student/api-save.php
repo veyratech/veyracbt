@@ -48,13 +48,15 @@ $me = Auth::user();
 $rateLimitKey = "api_{$action}_{$sessionId}_{$me['id']}";
 if (isset($rateLimits[$action])) {
     $rl = $rateLimits[$action];
-    $lock = Helper::loginRateStatus($rateLimitKey);
+    $rlMax = (int)($rl['max'] ?? 60);
+    $rlWindow = (int)($rl['window'] ?? 900);
+    $lock = Helper::loginRateStatus($rateLimitKey, $rlMax, $rlWindow);
     if ($lock > 0) {
         http_response_code(429);
         echo json_encode(['success' => false, 'error' => 'Rate limit exceeded', 'retry_after' => $lock]);
         exit;
     }
-    Helper::loginRateFail($rateLimitKey);
+    Helper::loginRateFail($rateLimitKey, $rlWindow);
 }
 
 // ── CSRF: token dari payload atau header ──

@@ -224,7 +224,7 @@ class Helper {
     }
 
     /** Cek lock status — returns seconds remaining, or 0 if not locked */
-    public static function loginRateStatus(string $key): int {
+    public static function loginRateStatus(string $key, int $maxAttempts = 5, int $windowSeconds = 900): int {
         if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
             @session_start();
         }
@@ -234,15 +234,15 @@ class Helper {
             [$key, $now]
         );
         if (!$row) return 0;
-        if (($now - (int)$row['last_attempt']) > 900) {
+        if (($now - (int)$row['last_attempt']) > $windowSeconds) {
             self::loginRateClear($key);
             return 0;
         }
-        return (int)$row['count'] >= 5 ? 900 - ($now - (int)$row['last_attempt']) : 0;
+        return (int)$row['count'] >= $maxAttempts ? $windowSeconds - ($now - (int)$row['last_attempt']) : 0;
     }
 
     /** Catat percobaan gagal — atomic upsert */
-    public static function loginRateFail(string $key): void {
+    public static function loginRateFail(string $key, int $windowSeconds = 900): void {
         $now = time();
         Database::query("
             INSERT INTO rate_limits (`key`, count, last_attempt, expires_at)
@@ -251,7 +251,7 @@ class Helper {
                 count = count + 1,
                 last_attempt = VALUES(last_attempt),
                 expires_at = VALUES(expires_at)
-        ", [$key, $now, $now + 900]);
+        ", [$key, $now, $now + $windowSeconds]);
     }
 
     /** Reset counter setelah login sukses */
